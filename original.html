@@ -1,0 +1,2112 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0"
+        />
+        <title>Dotify - Halftone Pattern Generator</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <script
+            crossorigin
+            src="https://unpkg.com/react@18/umd/react.production.min.js"
+        ></script>
+        <script
+            crossorigin
+            src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"
+        ></script>
+        <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            body {
+                font-family: 'Outfit', system-ui, -apple-system,
+                    BlinkMacSystemFont, 'Segoe UI', sans-serif;
+                background: linear-gradient(
+                    135deg,
+                    #3a3897 0%,
+                    #2c2a72 40%,
+                    #1a1a4e 100%
+                );
+            }
+
+            /* Sidebar shimmer effect - multiple subtle light spots rotating */
+            .sidebar-shimmer::before {
+                content: '';
+                position: absolute;
+                top: -50%;
+                left: -50%;
+                width: 200%;
+                height: 200%;
+                background: radial-gradient(
+                        circle at 30% 40%,
+                        rgba(255, 255, 255, 0.08) 0%,
+                        transparent 50%
+                    ),
+                    radial-gradient(
+                        circle at 70% 60%,
+                        rgba(255, 255, 255, 0.06) 0%,
+                        transparent 50%
+                    );
+                animation: shimmer 20s infinite linear;
+                pointer-events: none;
+                z-index: 1;
+            }
+
+            @keyframes shimmer {
+                0% {
+                    transform: rotate(0deg);
+                }
+                100% {
+                    transform: rotate(360deg);
+                }
+            }
+
+            @keyframes fadeInUp {
+                from {
+                    opacity: 0;
+                    transform: translateY(15px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            .animate-fadeInUp {
+                opacity: 0;
+                animation: fadeInUp 0.6s ease-out forwards;
+            }
+
+            /* Tab Styles */
+            .tab-button {
+                flex: 1;
+                padding: 0.5rem 0.75rem;
+                font-size: 0.875rem;
+                font-weight: 500;
+                border-radius: 0.75rem;
+                transition: all 0.3s ease;
+                cursor: pointer;
+                background: transparent;
+                color: rgba(255, 255, 255, 0.7);
+                border: none;
+                outline: none;
+                white-space: nowrap;
+            }
+
+            .tab-button:hover {
+                background: rgba(255, 255, 255, 0.1);
+                color: rgba(255, 255, 255, 0.9);
+            }
+
+            .tab-button.active {
+                background: rgba(255, 255, 255, 0.2);
+                color: white;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            }
+
+            /* Tab Content */
+            .tab-content {
+                display: none;
+                animation: fadeInContent 0.4s ease-out;
+            }
+
+            .tab-content.active {
+                display: block;
+            }
+
+            @keyframes fadeInContent {
+                from {
+                    opacity: 0;
+                    transform: translateY(10px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            /* Custom Input */
+            .custom-input {
+                background: rgba(255, 255, 255, 0.1);
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                border-radius: 0.5rem;
+                padding: 0.5rem 0.75rem;
+                color: white;
+                font-size: 0.875rem;
+                outline: none;
+                transition: all 0.3s ease;
+            }
+
+            .custom-input:focus {
+                background: rgba(255, 255, 255, 0.15);
+                border-color: rgba(255, 255, 255, 0.4);
+                box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+            }
+
+            /* Custom Button */
+            .custom-button {
+                background: rgba(255, 255, 255, 0.2);
+                border: 1px solid rgba(255, 255, 255, 0.3);
+                border-radius: 0.75rem;
+                padding: 0.625rem 1rem;
+                color: white;
+                font-size: 0.875rem;
+                font-weight: 500;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                outline: none;
+            }
+
+            .custom-button:hover {
+                background: rgba(255, 255, 255, 0.3);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+                transform: translateY(-1px);
+            }
+
+            .custom-button:active {
+                transform: translateY(0);
+            }
+
+            .custom-button.button-primary {
+                background: rgba(139, 92, 246, 0.6);
+                border-color: rgba(139, 92, 246, 0.8);
+            }
+
+            .custom-button.button-primary:hover {
+                background: rgba(139, 92, 246, 0.7);
+            }
+
+            .custom-button.button-success {
+                background: rgba(16, 185, 129, 0.6);
+                border-color: rgba(16, 185, 129, 0.8);
+            }
+
+            .custom-button.button-success:hover {
+                background: rgba(16, 185, 129, 0.7);
+            }
+
+            /* Custom Slider */
+            .custom-slider {
+                -webkit-appearance: none;
+                appearance: none;
+                height: 6px;
+                border-radius: 3px;
+                background: rgba(255, 255, 255, 0.2);
+                outline: none;
+                cursor: pointer;
+            }
+
+            .custom-slider::-webkit-slider-thumb {
+                -webkit-appearance: none;
+                appearance: none;
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                background: white;
+                cursor: pointer;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+                transition: all 0.2s ease;
+            }
+
+            .custom-slider::-webkit-slider-thumb:hover {
+                transform: scale(1.2);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            }
+
+            .custom-slider::-moz-range-thumb {
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                background: white;
+                cursor: pointer;
+                border: none;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+                transition: all 0.2s ease;
+            }
+
+            .custom-slider::-moz-range-thumb:hover {
+                transform: scale(1.2);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            }
+
+            /* Toggle Group */
+            .toggle-group {
+                display: flex;
+                background: rgba(255, 255, 255, 0.1);
+                border-radius: 0.75rem;
+                padding: 0.25rem;
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                gap: 0.25rem;
+            }
+
+            .toggle-option {
+                flex: 1;
+                padding: 0.5rem 1rem;
+                background: transparent;
+                border: none;
+                border-radius: 0.5rem;
+                color: rgba(255, 255, 255, 0.7);
+                cursor: pointer;
+                transition: all 0.3s ease;
+                font-size: 0.875rem;
+                white-space: nowrap;
+            }
+
+            .toggle-option:hover {
+                color: rgba(255, 255, 255, 0.9);
+            }
+
+            .toggle-option.active {
+                background: rgba(255, 255, 255, 0.2);
+                color: white;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            }
+
+            /* Compact toggle for floating toolbar */
+            .toggle-group.compact .toggle-option {
+                padding: 0.375rem 0.5rem;
+                font-size: 1rem;
+                min-width: 36px;
+            }
+
+            /* Color Picker */
+            .color-picker {
+                width: 100%;
+                height: 48px;
+                border: 2px solid rgba(255, 255, 255, 0.3);
+                border-radius: 0.5rem;
+                cursor: pointer;
+                background: transparent;
+                transition: all 0.3s ease;
+            }
+
+            .color-picker:hover {
+                border-color: rgba(255, 255, 255, 0.5);
+                transform: scale(1.02);
+            }
+
+            /* File Upload */
+            .file-upload-area {
+                position: relative;
+            }
+
+            .file-input {
+                position: absolute;
+                width: 0;
+                height: 0;
+                opacity: 0;
+            }
+
+            .file-upload-label {
+                display: block;
+                padding: 2rem 1rem;
+                background: rgba(255, 255, 255, 0.1);
+                border: 2px dashed rgba(255, 255, 255, 0.3);
+                border-radius: 0.75rem;
+                text-align: center;
+                cursor: pointer;
+                transition: all 0.3s ease;
+            }
+
+            .file-upload-label:hover {
+                background: rgba(255, 255, 255, 0.15);
+                border-color: rgba(255, 255, 255, 0.5);
+            }
+
+            /* Info Hint Tooltip */
+            .info-hint {
+                position: relative;
+                display: inline-flex;
+            }
+
+            .info-hint-button {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                border: 1px solid rgba(255, 255, 255, 0.3);
+                background: rgba(255, 255, 255, 0.1);
+                color: rgba(255, 255, 255, 0.6);
+                font-size: 11px;
+                font-weight: 600;
+                cursor: help;
+                transition: all 0.3s ease;
+            }
+
+            .info-hint-button:hover {
+                border-color: rgba(255, 255, 255, 0.5);
+                background: rgba(255, 255, 255, 0.2);
+                color: white;
+            }
+
+            .info-hint-tooltip {
+                position: absolute;
+                top: 100%;
+                left: 50%;
+                transform: translateX(-50%);
+                margin-top: 0.5rem;
+                width: 220px;
+                padding: 0.5rem 0.75rem;
+                background: rgba(0, 0, 0, 0.9);
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                border-radius: 0.5rem;
+                color: white;
+                font-size: 0.75rem;
+                line-height: 1.4;
+                pointer-events: none;
+                opacity: 0;
+                transition: opacity 0.3s ease;
+                z-index: 50;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+            }
+
+            .info-hint:hover .info-hint-tooltip {
+                opacity: 1;
+            }
+
+            /* Checkbox styling */
+            .custom-checkbox {
+                width: 18px;
+                height: 18px;
+                border-radius: 0.25rem;
+                border: 2px solid rgba(255, 255, 255, 0.3);
+                cursor: pointer;
+                accent-color: rgba(139, 92, 246, 0.8);
+            }
+
+            /* Content sections */
+            .content-section {
+                background: rgba(0, 0, 0, 0.3);
+                backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                border-radius: 1rem;
+                padding: 1rem;
+                transition: background 0.3s ease;
+            }
+
+            .content-section:hover {
+                background: rgba(255, 255, 255, 0.05);
+            }
+
+            /* Success badge */
+            .success-badge {
+                background: rgba(16, 185, 129, 0.2);
+                border: 1px solid rgba(16, 185, 129, 0.4);
+                color: rgba(16, 185, 129, 1);
+            }
+
+            .delay-100 {
+                animation-delay: 0.1s !important;
+            }
+            .delay-200 {
+                animation-delay: 0.2s !important;
+            }
+
+            /* Pulse animation for overflow indicators */
+            @keyframes pulse {
+                0%,
+                100% {
+                    opacity: 0.3;
+                }
+                50% {
+                    opacity: 0.7;
+                }
+            }
+
+            .animate-pulse {
+                animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            }
+
+            /* Improve cursor change responsiveness on mask handles */
+            svg g rect[style*='cursor'] {
+                pointer-events: all;
+            }
+        </style>
+    </head>
+    <body class="min-h-screen">
+        <div id="app"></div>
+
+        <script type="text/babel">
+            const { useState, useEffect, useRef } = React;
+
+            function App() {
+                const [config, setConfig] = useState({
+                    gridSize: 20,
+                    maxSize: 18,
+                    minSize: 2,
+                    cornerRadius: 0,
+                    randomRemoval: 15,
+                    gradientAngle: 0,
+                    checkerboardThreshold: 50,
+                    seed: Math.random(),
+                    // Color controls
+                    colorMode: 'solid', // 'solid' or 'gradient'
+                    solidColor: '#000000',
+                    gradientStartColor: '#000000',
+                    gradientEndColor: '#ffffff',
+                    colorGradientAngle: 0,
+                    gradientOffset: 50, // 0-100, controls midpoint
+                    // Canvas controls
+                    canvasWidth: 600,
+                    canvasHeight: 600,
+                    canvasBgColor: '#ffffff',
+                    patternScale: 1,
+                    patternOffsetX: 0,
+                    patternOffsetY: 0,
+                    // Clip path controls
+                    clipScale: 1,
+                    clipOffsetX: 0,
+                    clipOffsetY: 0,
+                });
+
+                const [svgContent, setSvgContent] = useState('');
+                const [clipPath, setClipPath] = useState(null);
+                const [clipPathOriginal, setClipPathOriginal] = useState(null);
+                const [clipFileName, setClipFileName] = useState('');
+                const [showClipOutline, setShowClipOutline] = useState(false);
+                const [activeSection, setActiveSection] =
+                    useState('pattern-core');
+                const [clipViewBox, setClipViewBox] = useState({
+                    width: 100,
+                    height: 100,
+                }); // Store actual SVG dimensions
+
+                // Interaction state
+                const [interactionMode, setInteractionMode] = useState('pan'); // 'pan' or 'mask'
+                const [isDragging, setIsDragging] = useState(false);
+                const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+                const [dragMode, setDragMode] = useState(null); // 'move', 'resize-tl', 'resize-tr', etc.
+                const [initialConfig, setInitialConfig] = useState(null); // Store config at drag start
+                const svgRef = useRef(null);
+
+                const seededRandom = (seed) => {
+                    let x = Math.sin(seed++) * 10000;
+                    return x - Math.floor(x);
+                };
+
+                const generatePattern = () => {
+                    const {
+                        canvasWidth,
+                        canvasHeight,
+                        gridSize,
+                        maxSize,
+                        minSize,
+                        cornerRadius,
+                        randomRemoval,
+                        gradientAngle,
+                        checkerboardThreshold,
+                        seed,
+                        patternScale,
+                    } = config;
+                    const shapes = [];
+                    let randomSeed = seed * 10000;
+
+                    const effectiveGridSize = gridSize * patternScale;
+                    const cols = Math.ceil(canvasWidth / effectiveGridSize);
+                    const rows = Math.ceil(canvasHeight / effectiveGridSize);
+
+                    const angleRad = (gradientAngle * Math.PI) / 180;
+                    const cos = Math.cos(angleRad);
+                    const sin = Math.sin(angleRad);
+
+                    const diagonalLength = Math.sqrt(
+                        canvasWidth * canvasWidth + canvasHeight * canvasHeight
+                    );
+
+                    for (let row = 0; row < rows; row++) {
+                        for (let col = 0; col < cols; col++) {
+                            const x =
+                                col * effectiveGridSize + effectiveGridSize / 2;
+                            const y =
+                                row * effectiveGridSize + effectiveGridSize / 2;
+
+                            const gradientPos =
+                                (x * cos + y * sin) / diagonalLength;
+                            const normalizedPos = Math.max(
+                                0,
+                                Math.min(1, gradientPos + 0.5)
+                            );
+
+                            const size =
+                                (minSize +
+                                    (maxSize - minSize) * (1 - normalizedPos)) *
+                                patternScale;
+
+                            const inCheckerboardZone =
+                                normalizedPos * 100 > checkerboardThreshold;
+
+                            if (inCheckerboardZone) {
+                                const shouldDraw = (row + col) % 2 === 0;
+                                if (!shouldDraw) {
+                                    continue;
+                                }
+                            }
+
+                            randomSeed++;
+                            if (
+                                seededRandom(randomSeed) * 100 <
+                                randomRemoval
+                            ) {
+                                continue;
+                            }
+
+                            const actualRadius =
+                                (size / 2) * (cornerRadius / 100);
+                            shapes.push({
+                                x: x - size / 2,
+                                y: y - size / 2,
+                                size,
+                                radius: actualRadius,
+                            });
+                        }
+                    }
+
+                    return shapes;
+                };
+
+                useEffect(() => {
+                    const shapes = generatePattern();
+
+                    const {
+                        colorMode,
+                        solidColor,
+                        gradientStartColor,
+                        gradientEndColor,
+                        colorGradientAngle,
+                        gradientOffset,
+                        canvasWidth,
+                        canvasHeight,
+                        patternOffsetX,
+                        patternOffsetY,
+                    } = config;
+
+                    let fillValue = solidColor;
+                    let defsContent = '';
+
+                    if (colorMode === 'gradient') {
+                        const angleRad = (colorGradientAngle * Math.PI) / 180;
+
+                        const diagonalLength = Math.sqrt(
+                            canvasWidth * canvasWidth +
+                                canvasHeight * canvasHeight
+                        );
+                        const halfDiagonal = diagonalLength / 2;
+
+                        const centerX = canvasWidth / 2;
+                        const centerY = canvasHeight / 2;
+
+                        const x1 = centerX - halfDiagonal * Math.cos(angleRad);
+                        const y1 = centerY - halfDiagonal * Math.sin(angleRad);
+                        const x2 = centerX + halfDiagonal * Math.cos(angleRad);
+                        const y2 = centerY + halfDiagonal * Math.sin(angleRad);
+
+                        const parseColor = (hex) => {
+                            const r = parseInt(hex.slice(1, 3), 16);
+                            const g = parseInt(hex.slice(3, 5), 16);
+                            const b = parseInt(hex.slice(5, 7), 16);
+                            return { r, g, b };
+                        };
+
+                        const interpolateColor = (color1, color2, factor) => {
+                            const c1 = parseColor(color1);
+                            const c2 = parseColor(color2);
+                            const r = Math.round(c1.r + (c2.r - c1.r) * factor);
+                            const g = Math.round(c1.g + (c2.g - c1.g) * factor);
+                            const b = Math.round(c1.b + (c2.b - c1.b) * factor);
+                            return `rgb(${r},${g},${b})`;
+                        };
+
+                        const midColor = interpolateColor(
+                            gradientStartColor,
+                            gradientEndColor,
+                            0.5
+                        );
+
+                        fillValue = 'url(#patternGradient)';
+                        defsContent = `
+  <defs>
+    <linearGradient id="patternGradient" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" style="stop-color:${gradientStartColor};stop-opacity:1" />
+      <stop offset="${gradientOffset}%" style="stop-color:${midColor};stop-opacity:1" />
+      <stop offset="100%" style="stop-color:${gradientEndColor};stop-opacity:1" />
+    </linearGradient>
+  </defs>`;
+                    }
+
+                    if (clipPath) {
+                        const { clipScale, clipOffsetX, clipOffsetY } = config;
+
+                        const transformAttr = `transform="translate(${clipOffsetX}, ${clipOffsetY}) scale(${clipScale})"`;
+                        const clipPathWithTransform = clipPath.replace(
+                            /<(path|circle|rect|ellipse|polygon|polyline)/g,
+                            `<$1 ${transformAttr}`
+                        );
+
+                        const clipPathDef = `
+    <clipPath id="userClipPath" clipPathUnits="userSpaceOnUse">
+      ${clipPathWithTransform}
+    </clipPath>`;
+                        defsContent = defsContent.replace(
+                            '</defs>',
+                            clipPathDef + '\n  </defs>'
+                        );
+                        if (!defsContent.includes('<defs>')) {
+                            defsContent = `
+  <defs>${clipPathDef}
+  </defs>`;
+                        }
+                    }
+
+                    const shapesStr = shapes
+                        .map(
+                            (s) =>
+                                `<rect x="${s.x + patternOffsetX}" y="${
+                                    s.y + patternOffsetY
+                                }" width="${s.size}" height="${s.size}" rx="${
+                                    s.radius
+                                }" ry="${s.radius}" fill="${fillValue}"/>`
+                        )
+                        .join('\n    ');
+
+                    const patternGroup = clipPath
+                        ? `<g clip-path="url(#userClipPath)">\n    ${shapesStr}\n    </g>`
+                        : shapesStr;
+
+                    let clipOutline = '';
+                    if (clipPathOriginal && showClipOutline) {
+                        const { clipScale, clipOffsetX, clipOffsetY } = config;
+                        const transformAttr = `transform="translate(${clipOffsetX}, ${clipOffsetY}) scale(${clipScale})"`;
+                        const outlineWithTransform = clipPathOriginal.replace(
+                            /<(path|circle|rect|ellipse|polygon|polyline|g)/g,
+                            `<$1 ${transformAttr} stroke="red" stroke-width="${
+                                2 / clipScale
+                            }" fill="none" opacity="0.7"`
+                        );
+                        clipOutline = `\n    ${outlineWithTransform}`;
+                    }
+
+                    setSvgContent(
+                        defsContent + '\n    ' + patternGroup + clipOutline
+                    );
+                }, [config, clipPath, clipPathOriginal, showClipOutline]);
+
+                const updateConfig = (key, value) => {
+                    setConfig((prev) => ({ ...prev, [key]: value }));
+                };
+
+                const randomize = () => {
+                    setConfig((prev) => ({ ...prev, seed: Math.random() }));
+                };
+
+                const downloadSVG = () => {
+                    const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg width="${config.canvasWidth}" height="${config.canvasHeight}" xmlns="http://www.w3.org/2000/svg">
+  ${svgContent}
+</svg>`;
+
+                    const blob = new Blob([svg], { type: 'image/svg+xml' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'dotify-halftone.svg';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                };
+
+                const handleSVGUpload = (event) => {
+                    const file = event.target.files[0];
+                    if (!file) return;
+
+                    setClipFileName(file.name);
+                    const reader = new FileReader();
+
+                    reader.onload = (e) => {
+                        const svgText = e.target.result;
+
+                        try {
+                            const parser = new DOMParser();
+                            const svgDoc = parser.parseFromString(
+                                svgText,
+                                'image/svg+xml'
+                            );
+                            const svgElement = svgDoc.querySelector('svg');
+
+                            if (!svgElement) {
+                                alert('Invalid SVG file');
+                                return;
+                            }
+
+                            const viewBox = svgElement.getAttribute('viewBox');
+                            let suggestedScale = 1;
+                            let suggestedOffsetX = 0;
+                            let suggestedOffsetY = 0;
+                            let vbWidth = 100;
+                            let vbHeight = 100;
+
+                            if (viewBox) {
+                                const [, , w, h] = viewBox
+                                    .split(/\s+/)
+                                    .map(parseFloat);
+                                if (w && h) {
+                                    vbWidth = w;
+                                    vbHeight = h;
+                                    const scaleX = config.canvasWidth / vbWidth;
+                                    const scaleY =
+                                        config.canvasHeight / vbHeight;
+                                    suggestedScale =
+                                        Math.min(scaleX, scaleY) * 0.8;
+
+                                    suggestedOffsetX =
+                                        (config.canvasWidth -
+                                            vbWidth * suggestedScale) /
+                                        2;
+                                    suggestedOffsetY =
+                                        (config.canvasHeight -
+                                            vbHeight * suggestedScale) /
+                                        2;
+                                }
+                            }
+
+                            // Store the actual SVG dimensions
+                            setClipViewBox({
+                                width: vbWidth,
+                                height: vbHeight,
+                            });
+
+                            const cleanedShapes = [];
+                            const originalShapes = [];
+
+                            const cleanShapeForClip = (element) => {
+                                const clone = element.cloneNode(true);
+                                clone.removeAttribute('fill');
+                                clone.removeAttribute('stroke');
+                                clone.removeAttribute('stroke-width');
+                                clone.removeAttribute('opacity');
+                                clone.removeAttribute('fill-opacity');
+                                clone.removeAttribute('stroke-opacity');
+                                clone.removeAttribute('style');
+                                clone.removeAttribute('xmlns');
+                                clone.removeAttribute('xmlns:xlink');
+
+                                let html = clone.outerHTML;
+                                html = html.replace(/\s*xmlns="[^"]*"/g, '');
+                                html = html.replace(
+                                    /\s*xmlns:xlink="[^"]*"/g,
+                                    ''
+                                );
+
+                                return html;
+                            };
+
+                            const paths = svgElement.querySelectorAll('path');
+                            const circles =
+                                svgElement.querySelectorAll('circle');
+                            const rects = svgElement.querySelectorAll('rect');
+                            const ellipses =
+                                svgElement.querySelectorAll('ellipse');
+                            const polygons =
+                                svgElement.querySelectorAll('polygon');
+                            const polylines =
+                                svgElement.querySelectorAll('polyline');
+                            const groups = svgElement.querySelectorAll('g');
+
+                            paths.forEach((p) => {
+                                cleanedShapes.push(cleanShapeForClip(p));
+                                originalShapes.push(p.outerHTML);
+                            });
+                            circles.forEach((c) => {
+                                cleanedShapes.push(cleanShapeForClip(c));
+                                originalShapes.push(c.outerHTML);
+                            });
+                            rects.forEach((r) => {
+                                cleanedShapes.push(cleanShapeForClip(r));
+                                originalShapes.push(r.outerHTML);
+                            });
+                            ellipses.forEach((e) => {
+                                cleanedShapes.push(cleanShapeForClip(e));
+                                originalShapes.push(e.outerHTML);
+                            });
+                            polygons.forEach((p) => {
+                                cleanedShapes.push(cleanShapeForClip(p));
+                                originalShapes.push(p.outerHTML);
+                            });
+                            polylines.forEach((p) => {
+                                cleanedShapes.push(cleanShapeForClip(p));
+                                originalShapes.push(p.outerHTML);
+                            });
+
+                            if (
+                                cleanedShapes.length === 0 &&
+                                groups.length > 0
+                            ) {
+                                groups.forEach((g) => {
+                                    cleanedShapes.push(cleanShapeForClip(g));
+                                    originalShapes.push(g.outerHTML);
+                                });
+                            }
+
+                            if (cleanedShapes.length === 0) {
+                                alert(
+                                    'No shapes found in SVG. The file might be empty or use unsupported elements.'
+                                );
+                                return;
+                            }
+
+                            setClipPath(cleanedShapes.join('\n      '));
+                            setClipPathOriginal(
+                                originalShapes.join('\n      ')
+                            );
+
+                            setConfig((prev) => ({
+                                ...prev,
+                                clipScale: suggestedScale,
+                                clipOffsetX: suggestedOffsetX,
+                                clipOffsetY: suggestedOffsetY,
+                            }));
+
+                            setShowClipOutline(true);
+                        } catch (error) {
+                            alert('Error parsing SVG: ' + error.message);
+                        }
+                    };
+
+                    reader.readAsText(file);
+                };
+
+                const clearClipPath = () => {
+                    setClipPath(null);
+                    setClipPathOriginal(null);
+                    setClipFileName('');
+                    setShowClipOutline(false);
+                    setClipViewBox({ width: 100, height: 100 });
+                    setConfig((prev) => ({
+                        ...prev,
+                        clipScale: 1,
+                        clipOffsetX: 0,
+                        clipOffsetY: 0,
+                    }));
+                };
+
+                // Mouse interaction handlers
+                const getMousePosition = (e) => {
+                    if (!svgRef.current) return { x: 0, y: 0 };
+                    const svg = svgRef.current;
+                    const CTM = svg.getScreenCTM();
+                    return {
+                        x: (e.clientX - CTM.e) / CTM.a,
+                        y: (e.clientY - CTM.f) / CTM.d,
+                    };
+                };
+
+                const getMaskBounds = () => {
+                    // Use actual SVG viewBox dimensions
+                    return {
+                        x: config.clipOffsetX,
+                        y: config.clipOffsetY,
+                        width: clipViewBox.width * config.clipScale,
+                        height: clipViewBox.height * config.clipScale,
+                    };
+                };
+
+                const getCursorForHandle = (mode) => {
+                    switch (mode) {
+                        case 'resize-tl':
+                            return 'nwse-resize';
+                        case 'resize-tr':
+                            return 'nesw-resize';
+                        case 'resize-bl':
+                            return 'nesw-resize';
+                        case 'resize-br':
+                            return 'nwse-resize';
+                        case 'move':
+                            return 'move';
+                        default:
+                            return 'default';
+                    }
+                };
+
+                const handleMouseDown = (e) => {
+                    const pos = getMousePosition(e);
+                    setIsDragging(true);
+                    setDragStart(pos);
+                    setInitialConfig({
+                        clipOffsetX: config.clipOffsetX,
+                        clipOffsetY: config.clipOffsetY,
+                        clipScale: config.clipScale,
+                    });
+
+                    if (interactionMode === 'mask' && clipPath) {
+                        // Check if clicking on mask handles
+                        const handleSize = 10;
+                        const bounds = getMaskBounds();
+
+                        // Check corner handles for resize
+                        const corners = [
+                            { x: bounds.x, y: bounds.y, mode: 'resize-tl' },
+                            {
+                                x: bounds.x + bounds.width,
+                                y: bounds.y,
+                                mode: 'resize-tr',
+                            },
+                            {
+                                x: bounds.x,
+                                y: bounds.y + bounds.height,
+                                mode: 'resize-bl',
+                            },
+                            {
+                                x: bounds.x + bounds.width,
+                                y: bounds.y + bounds.height,
+                                mode: 'resize-br',
+                            },
+                        ];
+
+                        for (const corner of corners) {
+                            if (
+                                Math.abs(pos.x - corner.x) < handleSize &&
+                                Math.abs(pos.y - corner.y) < handleSize
+                            ) {
+                                setDragMode(corner.mode);
+                                return;
+                            }
+                        }
+
+                        // Check if clicking inside mask bounds for move
+                        if (
+                            pos.x >= bounds.x &&
+                            pos.x <= bounds.x + bounds.width &&
+                            pos.y >= bounds.y &&
+                            pos.y <= bounds.y + bounds.height
+                        ) {
+                            setDragMode('move');
+                        }
+                    } else if (interactionMode === 'pan') {
+                        setDragMode('pan');
+                    }
+                };
+
+                const handleMouseMove = (e) => {
+                    if (!isDragging || !dragMode || !initialConfig) return;
+
+                    const pos = getMousePosition(e);
+                    const dx = pos.x - dragStart.x;
+                    const dy = pos.y - dragStart.y;
+
+                    if (dragMode === 'pan') {
+                        setConfig((prev) => ({
+                            ...prev,
+                            patternOffsetX: prev.patternOffsetX + dx,
+                            patternOffsetY: prev.patternOffsetY + dy,
+                        }));
+                        setDragStart(pos);
+                    } else if (dragMode === 'move') {
+                        setConfig((prev) => ({
+                            ...prev,
+                            clipOffsetX: initialConfig.clipOffsetX + dx,
+                            clipOffsetY: initialConfig.clipOffsetY + dy,
+                        }));
+                    } else if (dragMode.startsWith('resize-')) {
+                        // Calculate new scale based on which corner is being dragged
+                        const bounds = getMaskBounds();
+
+                        // Determine which corner is the anchor (opposite of dragged corner)
+                        let anchorX, anchorY;
+                        if (dragMode === 'resize-tl') {
+                            anchorX = bounds.x + bounds.width;
+                            anchorY = bounds.y + bounds.height;
+                        } else if (dragMode === 'resize-tr') {
+                            anchorX = bounds.x;
+                            anchorY = bounds.y + bounds.height;
+                        } else if (dragMode === 'resize-bl') {
+                            anchorX = bounds.x + bounds.width;
+                            anchorY = bounds.y;
+                        } else {
+                            // resize-br
+                            anchorX = bounds.x;
+                            anchorY = bounds.y;
+                        }
+
+                        // Calculate distances
+                        const oldDist = Math.sqrt(
+                            Math.pow(dragStart.x - anchorX, 2) +
+                                Math.pow(dragStart.y - anchorY, 2)
+                        );
+                        const newDist = Math.sqrt(
+                            Math.pow(pos.x - anchorX, 2) +
+                                Math.pow(pos.y - anchorY, 2)
+                        );
+
+                        if (oldDist > 0) {
+                            const scaleFactor = newDist / oldDist;
+                            const newScale = Math.max(
+                                0.01,
+                                initialConfig.clipScale * scaleFactor
+                            );
+
+                            // Adjust offset to keep anchor point fixed
+                            const scaleDiff =
+                                newScale / initialConfig.clipScale;
+                            const newOffsetX =
+                                anchorX -
+                                (anchorX - initialConfig.clipOffsetX) *
+                                    scaleDiff;
+                            const newOffsetY =
+                                anchorY -
+                                (anchorY - initialConfig.clipOffsetY) *
+                                    scaleDiff;
+
+                            setConfig((prev) => ({
+                                ...prev,
+                                clipScale: newScale,
+                                clipOffsetX: newOffsetX,
+                                clipOffsetY: newOffsetY,
+                            }));
+                        }
+                    }
+                };
+
+                const handleMouseUp = () => {
+                    setIsDragging(false);
+                    setDragMode(null);
+                    setInitialConfig(null);
+                };
+
+                useEffect(() => {
+                    if (clipPath) {
+                        setActiveSection('clip-mask');
+                        setInteractionMode('mask');
+                    }
+                }, [clipPath]);
+
+                const InfoHint = ({ text }) => (
+                    <span className='info-hint'>
+                        <button
+                            type='button'
+                            className='info-hint-button'
+                            aria-label='Show more information'
+                        >
+                            ?
+                        </button>
+                        <span className='info-hint-tooltip'>{text}</span>
+                    </span>
+                );
+
+                const renderSectionContent = () => {
+                    switch (activeSection) {
+                        case 'pattern-core':
+                            return (
+                                <div className='space-y-5'>
+                                    <div>
+                                        <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                            <div className='flex items-center gap-2'>
+                                                <span>Grid Size</span>
+                                                <InfoHint text='Controls the spacing between dot centers.' />
+                                            </div>
+                                            <span className='opacity-90'>
+                                                {config.gridSize}px
+                                            </span>
+                                        </div>
+                                        <input
+                                            type='range'
+                                            min='10'
+                                            max='50'
+                                            value={config.gridSize}
+                                            onChange={(e) =>
+                                                updateConfig(
+                                                    'gridSize',
+                                                    parseInt(e.target.value)
+                                                )
+                                            }
+                                            className='custom-slider w-full'
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                            <div className='flex items-center gap-2'>
+                                                <span>Pattern Angle</span>
+                                                <InfoHint text='Rotate the gradient direction to shift the energy.' />
+                                            </div>
+                                            <span className='opacity-90'>
+                                                {config.gradientAngle}°
+                                            </span>
+                                        </div>
+                                        <input
+                                            type='range'
+                                            min='0'
+                                            max='360'
+                                            value={config.gradientAngle}
+                                            onChange={(e) =>
+                                                updateConfig(
+                                                    'gradientAngle',
+                                                    parseInt(e.target.value)
+                                                )
+                                            }
+                                            className='custom-slider w-full'
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                            <div className='flex items-center gap-2'>
+                                                <span>
+                                                    Checkerboard Threshold
+                                                </span>
+                                                <InfoHint text='Determines when the grid shifts into the alternating pattern.' />
+                                            </div>
+                                            <span className='opacity-90'>
+                                                {config.checkerboardThreshold}%
+                                            </span>
+                                        </div>
+                                        <input
+                                            type='range'
+                                            min='0'
+                                            max='100'
+                                            value={config.checkerboardThreshold}
+                                            onChange={(e) =>
+                                                updateConfig(
+                                                    'checkerboardThreshold',
+                                                    parseInt(e.target.value)
+                                                )
+                                            }
+                                            className='custom-slider w-full'
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                            <div className='flex items-center gap-2'>
+                                                <span>Random Removal</span>
+                                                <InfoHint text='Adds intentional gaps for a looser, organic texture.' />
+                                            </div>
+                                            <span className='opacity-90'>
+                                                {config.randomRemoval}%
+                                            </span>
+                                        </div>
+                                        <input
+                                            type='range'
+                                            min='0'
+                                            max='50'
+                                            value={config.randomRemoval}
+                                            onChange={(e) =>
+                                                updateConfig(
+                                                    'randomRemoval',
+                                                    parseInt(e.target.value)
+                                                )
+                                            }
+                                            className='custom-slider w-full'
+                                        />
+                                    </div>
+                                </div>
+                            );
+                        case 'dot-shape':
+                            return (
+                                <div className='space-y-5'>
+                                    <div className='grid gap-5 sm:grid-cols-2'>
+                                        <div>
+                                            <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                                <span>Max Dot Size</span>
+                                                <span className='opacity-90'>
+                                                    {config.maxSize}px
+                                                </span>
+                                            </div>
+                                            <input
+                                                type='range'
+                                                min='5'
+                                                max='40'
+                                                value={config.maxSize}
+                                                onChange={(e) =>
+                                                    updateConfig(
+                                                        'maxSize',
+                                                        parseInt(e.target.value)
+                                                    )
+                                                }
+                                                className='custom-slider w-full'
+                                            />
+                                        </div>
+                                        <div>
+                                            <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                                <span>Min Dot Size</span>
+                                                <span className='opacity-90'>
+                                                    {config.minSize}px
+                                                </span>
+                                            </div>
+                                            <input
+                                                type='range'
+                                                min='0'
+                                                max='20'
+                                                value={config.minSize}
+                                                onChange={(e) =>
+                                                    updateConfig(
+                                                        'minSize',
+                                                        parseInt(e.target.value)
+                                                    )
+                                                }
+                                                className='custom-slider w-full'
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                            <div className='flex items-center gap-2'>
+                                                <span>Corner Radius</span>
+                                                <InfoHint text='Slide toward 0 for sharp squares or toward 100 for soft circles.' />
+                                            </div>
+                                            <span className='opacity-90'>
+                                                {config.cornerRadius}%
+                                            </span>
+                                        </div>
+                                        <input
+                                            type='range'
+                                            min='0'
+                                            max='100'
+                                            value={config.cornerRadius}
+                                            onChange={(e) =>
+                                                updateConfig(
+                                                    'cornerRadius',
+                                                    parseInt(e.target.value)
+                                                )
+                                            }
+                                            className='custom-slider w-full'
+                                        />
+                                    </div>
+                                </div>
+                            );
+                        case 'color-style':
+                            return (
+                                <div className='space-y-5'>
+                                    <div>
+                                        <div className='text-xs font-medium text-white mb-2'>
+                                            Fill Mode
+                                        </div>
+                                        <div className='toggle-group'>
+                                            {['solid', 'gradient'].map(
+                                                (mode) => (
+                                                    <button
+                                                        key={mode}
+                                                        type='button'
+                                                        onClick={() =>
+                                                            updateConfig(
+                                                                'colorMode',
+                                                                mode
+                                                            )
+                                                        }
+                                                        className={`toggle-option ${
+                                                            config.colorMode ===
+                                                            mode
+                                                                ? 'active'
+                                                                : ''
+                                                        }`}
+                                                    >
+                                                        {mode === 'solid'
+                                                            ? 'Solid'
+                                                            : 'Gradient'}
+                                                    </button>
+                                                )
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {config.colorMode === 'solid' ? (
+                                        <div>
+                                            <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                                <span>Dot Color</span>
+                                                <span className='opacity-70 font-mono text-xs'>
+                                                    {config.solidColor}
+                                                </span>
+                                            </div>
+                                            <input
+                                                type='color'
+                                                value={config.solidColor}
+                                                onChange={(e) =>
+                                                    updateConfig(
+                                                        'solidColor',
+                                                        e.target.value
+                                                    )
+                                                }
+                                                className='color-picker'
+                                            />
+                                        </div>
+                                    ) : (
+                                        <div className='space-y-5'>
+                                            <div className='grid gap-5 sm:grid-cols-2'>
+                                                <div>
+                                                    <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                                        <span>Start Color</span>
+                                                        <span className='opacity-70 font-mono text-xs'>
+                                                            {
+                                                                config.gradientStartColor
+                                                            }
+                                                        </span>
+                                                    </div>
+                                                    <input
+                                                        type='color'
+                                                        value={
+                                                            config.gradientStartColor
+                                                        }
+                                                        onChange={(e) =>
+                                                            updateConfig(
+                                                                'gradientStartColor',
+                                                                e.target.value
+                                                            )
+                                                        }
+                                                        className='color-picker'
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                                        <span>End Color</span>
+                                                        <span className='opacity-70 font-mono text-xs'>
+                                                            {
+                                                                config.gradientEndColor
+                                                            }
+                                                        </span>
+                                                    </div>
+                                                    <input
+                                                        type='color'
+                                                        value={
+                                                            config.gradientEndColor
+                                                        }
+                                                        onChange={(e) =>
+                                                            updateConfig(
+                                                                'gradientEndColor',
+                                                                e.target.value
+                                                            )
+                                                        }
+                                                        className='color-picker'
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                                    <div className='flex items-center gap-2'>
+                                                        <span>
+                                                            Gradient Angle
+                                                        </span>
+                                                        <InfoHint text='Aim the gradient across the pattern to set color direction.' />
+                                                    </div>
+                                                    <span className='opacity-90'>
+                                                        {
+                                                            config.colorGradientAngle
+                                                        }
+                                                        °
+                                                    </span>
+                                                </div>
+                                                <input
+                                                    type='range'
+                                                    min='0'
+                                                    max='360'
+                                                    value={
+                                                        config.colorGradientAngle
+                                                    }
+                                                    onChange={(e) =>
+                                                        updateConfig(
+                                                            'colorGradientAngle',
+                                                            parseInt(
+                                                                e.target.value
+                                                            )
+                                                        )
+                                                    }
+                                                    className='custom-slider w-full'
+                                                />
+                                            </div>
+
+                                            <div>
+                                                <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                                    <div className='flex items-center gap-2'>
+                                                        <span>
+                                                            Gradient Offset
+                                                        </span>
+                                                        <InfoHint text='Controls where the blend morphs between both colors.' />
+                                                    </div>
+                                                    <span className='opacity-90'>
+                                                        {config.gradientOffset}%
+                                                    </span>
+                                                </div>
+                                                <input
+                                                    type='range'
+                                                    min='0'
+                                                    max='100'
+                                                    value={
+                                                        config.gradientOffset
+                                                    }
+                                                    onChange={(e) =>
+                                                        updateConfig(
+                                                            'gradientOffset',
+                                                            parseInt(
+                                                                e.target.value
+                                                            )
+                                                        )
+                                                    }
+                                                    className='custom-slider w-full'
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        case 'canvas-setup':
+                            return (
+                                <div className='space-y-5'>
+                                    <div className='grid gap-5 sm:grid-cols-2'>
+                                        <div>
+                                            <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                                <span>Canvas Width</span>
+                                                <span className='opacity-90'>
+                                                    {config.canvasWidth}px
+                                                </span>
+                                            </div>
+                                            <input
+                                                type='range'
+                                                min='100'
+                                                max='2000'
+                                                value={config.canvasWidth}
+                                                onChange={(e) =>
+                                                    updateConfig(
+                                                        'canvasWidth',
+                                                        parseInt(e.target.value)
+                                                    )
+                                                }
+                                                className='custom-slider w-full'
+                                            />
+                                        </div>
+                                        <div>
+                                            <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                                <span>Canvas Height</span>
+                                                <span className='opacity-90'>
+                                                    {config.canvasHeight}px
+                                                </span>
+                                            </div>
+                                            <input
+                                                type='range'
+                                                min='100'
+                                                max='2000'
+                                                value={config.canvasHeight}
+                                                onChange={(e) =>
+                                                    updateConfig(
+                                                        'canvasHeight',
+                                                        parseInt(e.target.value)
+                                                    )
+                                                }
+                                                className='custom-slider w-full'
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                            <span>Canvas Background</span>
+                                            <span className='opacity-70 font-mono text-xs'>
+                                                {config.canvasBgColor}
+                                            </span>
+                                        </div>
+                                        <input
+                                            type='color'
+                                            value={config.canvasBgColor}
+                                            onChange={(e) =>
+                                                updateConfig(
+                                                    'canvasBgColor',
+                                                    e.target.value
+                                                )
+                                            }
+                                            className='color-picker'
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                            <div className='flex items-center gap-2'>
+                                                <span>Pattern Scale</span>
+                                                <InfoHint text='Scale affects every dot uniformly.' />
+                                            </div>
+                                            <span className='opacity-90'>
+                                                {config.patternScale.toFixed(2)}
+                                                x
+                                            </span>
+                                        </div>
+                                        <input
+                                            type='range'
+                                            min='0.1'
+                                            max='3'
+                                            step='0.1'
+                                            value={config.patternScale}
+                                            onChange={(e) =>
+                                                updateConfig(
+                                                    'patternScale',
+                                                    parseFloat(e.target.value)
+                                                )
+                                            }
+                                            className='custom-slider w-full'
+                                        />
+                                    </div>
+
+                                    <div className='grid gap-5 sm:grid-cols-2'>
+                                        <div>
+                                            <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                                <div className='flex items-center gap-2'>
+                                                    <span>Offset X</span>
+                                                    <InfoHint text='Shift the pattern horizontally across the canvas.' />
+                                                </div>
+                                                <span className='opacity-90'>
+                                                    {config.patternOffsetX}px
+                                                </span>
+                                            </div>
+                                            <input
+                                                type='range'
+                                                min='-500'
+                                                max='500'
+                                                value={config.patternOffsetX}
+                                                onChange={(e) =>
+                                                    updateConfig(
+                                                        'patternOffsetX',
+                                                        parseInt(e.target.value)
+                                                    )
+                                                }
+                                                className='custom-slider w-full'
+                                            />
+                                        </div>
+                                        <div>
+                                            <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                                <div className='flex items-center gap-2'>
+                                                    <span>Offset Y</span>
+                                                    <InfoHint text='Shift the pattern vertically across the canvas.' />
+                                                </div>
+                                                <span className='opacity-90'>
+                                                    {config.patternOffsetY}px
+                                                </span>
+                                            </div>
+                                            <input
+                                                type='range'
+                                                min='-500'
+                                                max='500'
+                                                value={config.patternOffsetY}
+                                                onChange={(e) =>
+                                                    updateConfig(
+                                                        'patternOffsetY',
+                                                        parseInt(e.target.value)
+                                                    )
+                                                }
+                                                className='custom-slider w-full'
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        case 'clip-mask':
+                            return (
+                                <div className='space-y-5'>
+                                    {!clipPath ? (
+                                        <div className='space-y-3'>
+                                            <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                                <span>Upload SVG</span>
+                                                <InfoHint text='Load a vector shape to mask the dots.' />
+                                            </div>
+                                            <div className='file-upload-area'>
+                                                <input
+                                                    type='file'
+                                                    accept='.svg'
+                                                    onChange={handleSVGUpload}
+                                                    className='file-input'
+                                                    id='svgUpload'
+                                                />
+                                                <label
+                                                    htmlFor='svgUpload'
+                                                    className='file-upload-label'
+                                                >
+                                                    <div className='text-3xl mb-2'>
+                                                        📁
+                                                    </div>
+                                                    <div className='text-sm font-medium text-white'>
+                                                        Click to upload
+                                                    </div>
+                                                    <div className='text-xs opacity-70 mt-1 text-white'>
+                                                        or drag and drop
+                                                    </div>
+                                                    <div className='text-xs opacity-50 mt-1 text-white'>
+                                                        SVG files only
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className='space-y-4'>
+                                            <div className='flex items-center justify-between rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-sm backdrop-blur-sm'>
+                                                <span className='truncate text-white'>
+                                                    {clipFileName}
+                                                </span>
+                                                <button
+                                                    onClick={clearClipPath}
+                                                    className='rounded border border-white/30 bg-white/10 px-2 py-1 text-xs text-white transition hover:bg-white/20'
+                                                >
+                                                    Remove
+                                                </button>
+                                            </div>
+
+                                            <div>
+                                                <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                                    <div className='flex items-center gap-2'>
+                                                        <span>Clip Scale</span>
+                                                        <InfoHint text='Resize the mask without changing the pattern.' />
+                                                    </div>
+                                                    <span className='opacity-90'>
+                                                        {config.clipScale.toFixed(
+                                                            2
+                                                        )}
+                                                        x
+                                                    </span>
+                                                </div>
+                                                <input
+                                                    type='range'
+                                                    min='0.01'
+                                                    max='50'
+                                                    step='0.1'
+                                                    value={config.clipScale}
+                                                    onChange={(e) =>
+                                                        updateConfig(
+                                                            'clipScale',
+                                                            parseFloat(
+                                                                e.target.value
+                                                            )
+                                                        )
+                                                    }
+                                                    className='custom-slider w-full'
+                                                />
+                                            </div>
+
+                                            <div className='grid gap-5 sm:grid-cols-2'>
+                                                <div>
+                                                    <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                                        <div className='flex items-center gap-2'>
+                                                            <span>Clip X</span>
+                                                            <InfoHint text='Shift the mask left or right.' />
+                                                        </div>
+                                                        <span className='opacity-90'>
+                                                            {config.clipOffsetX}
+                                                            px
+                                                        </span>
+                                                    </div>
+                                                    <input
+                                                        type='range'
+                                                        min='-2000'
+                                                        max='2000'
+                                                        value={
+                                                            config.clipOffsetX
+                                                        }
+                                                        onChange={(e) =>
+                                                            updateConfig(
+                                                                'clipOffsetX',
+                                                                parseInt(
+                                                                    e.target
+                                                                        .value
+                                                                )
+                                                            )
+                                                        }
+                                                        className='custom-slider w-full'
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <div className='flex items-center justify-between text-xs font-medium text-white mb-2'>
+                                                        <div className='flex items-center gap-2'>
+                                                            <span>Clip Y</span>
+                                                            <InfoHint text='Shift the mask up or down.' />
+                                                        </div>
+                                                        <span className='opacity-90'>
+                                                            {config.clipOffsetY}
+                                                            px
+                                                        </span>
+                                                    </div>
+                                                    <input
+                                                        type='range'
+                                                        min='-2000'
+                                                        max='2000'
+                                                        value={
+                                                            config.clipOffsetY
+                                                        }
+                                                        onChange={(e) =>
+                                                            updateConfig(
+                                                                'clipOffsetY',
+                                                                parseInt(
+                                                                    e.target
+                                                                        .value
+                                                                )
+                                                            )
+                                                        }
+                                                        className='custom-slider w-full'
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                <label className='flex items-center gap-2 text-sm text-white cursor-pointer'>
+                                                    <input
+                                                        type='checkbox'
+                                                        checked={
+                                                            showClipOutline
+                                                        }
+                                                        onChange={(e) =>
+                                                            setShowClipOutline(
+                                                                e.target.checked
+                                                            )
+                                                        }
+                                                        className='custom-checkbox'
+                                                    />
+                                                    <span className='flex items-center gap-2'>
+                                                        Show clip outline
+                                                        <InfoHint text='Reveal a red outline to confirm mask placement.' />
+                                                    </span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        default:
+                            return null;
+                    }
+                };
+
+                const sectionMeta = [
+                    { id: 'pattern-core', label: 'Pattern' },
+                    { id: 'dot-shape', label: 'Dots' },
+                    { id: 'color-style', label: 'Color' },
+                    { id: 'canvas-setup', label: 'Canvas' },
+                    { id: 'clip-mask', label: 'Mask' },
+                ];
+
+                return (
+                    <div className='min-h-screen p-4 lg:p-8'>
+                        <div className='mx-auto max-w-7xl'>
+                            <header className='mb-8 text-center lg:text-left'>
+                                <h1 className='text-4xl font-semibold tracking-tight text-white sm:text-5xl mb-2'>
+                                    Dotify
+                                </h1>
+                                <p className='text-white/70 text-lg'>
+                                    Halftone Pattern Studio
+                                </p>
+                            </header>
+
+                            <div className='grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start'>
+                                {/* Preview Section */}
+                                <div className='order-2 lg:order-1'>
+                                    <div className='rounded-3xl border border-white/10 bg-white/10 backdrop-blur-lg shadow-2xl p-6 relative overflow-hidden'>
+                                        <div className='relative z-10'>
+                                            <div className='flex flex-wrap items-center justify-between gap-4 mb-6'>
+                                                <h2 className='text-xl font-semibold text-white'>
+                                                    Live Preview
+                                                </h2>
+                                            </div>
+
+                                            <div className='relative overflow-auto rounded-xl border border-white/20 bg-black/40 p-4 shadow-inner'>
+                                                {/* Floating Toolbar */}
+                                                <div className='absolute top-4 right-4 z-20 flex gap-2'>
+                                                    <div className='toggle-group compact'>
+                                                        <button
+                                                            className={`toggle-option ${
+                                                                interactionMode ===
+                                                                'pan'
+                                                                    ? 'active'
+                                                                    : ''
+                                                            }`}
+                                                            onClick={() =>
+                                                                setInteractionMode(
+                                                                    'pan'
+                                                                )
+                                                            }
+                                                            title='Pan pattern around'
+                                                        >
+                                                            🖐️
+                                                        </button>
+                                                        <button
+                                                            className={`toggle-option ${
+                                                                interactionMode ===
+                                                                'mask'
+                                                                    ? 'active'
+                                                                    : ''
+                                                            }`}
+                                                            onClick={() =>
+                                                                setInteractionMode(
+                                                                    'mask'
+                                                                )
+                                                            }
+                                                            disabled={!clipPath}
+                                                            style={{
+                                                                opacity:
+                                                                    clipPath
+                                                                        ? 1
+                                                                        : 0.5,
+                                                                cursor: clipPath
+                                                                    ? 'pointer'
+                                                                    : 'not-allowed',
+                                                            }}
+                                                            title='Edit mask position and size'
+                                                        >
+                                                            ✏️
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                {/* Overflow indicators */}
+                                                {config.canvasWidth > 800 && (
+                                                    <div className='absolute top-1/2 right-2 -translate-y-1/2 text-white/50 text-2xl pointer-events-none animate-pulse'>
+                                                        →
+                                                    </div>
+                                                )}
+                                                {config.canvasHeight > 800 && (
+                                                    <div className='absolute bottom-2 left-1/2 -translate-x-1/2 text-white/50 text-2xl pointer-events-none animate-pulse'>
+                                                        ↓
+                                                    </div>
+                                                )}
+
+                                                <div
+                                                    className='inline-block'
+                                                    style={{
+                                                        backgroundColor:
+                                                            config.canvasBgColor,
+                                                    }}
+                                                >
+                                                    <svg
+                                                        ref={svgRef}
+                                                        width={
+                                                            config.canvasWidth
+                                                        }
+                                                        height={
+                                                            config.canvasHeight
+                                                        }
+                                                        xmlns='http://www.w3.org/2000/svg'
+                                                        style={{
+                                                            display: 'block',
+                                                            cursor: isDragging
+                                                                ? 'grabbing'
+                                                                : interactionMode ===
+                                                                  'pan'
+                                                                ? 'grab'
+                                                                : dragMode
+                                                                ? getCursorForHandle(
+                                                                      dragMode
+                                                                  )
+                                                                : 'default',
+                                                        }}
+                                                        onMouseDown={
+                                                            handleMouseDown
+                                                        }
+                                                        onMouseMove={
+                                                            handleMouseMove
+                                                        }
+                                                        onMouseUp={
+                                                            handleMouseUp
+                                                        }
+                                                        onMouseLeave={
+                                                            handleMouseUp
+                                                        }
+                                                    >
+                                                        <rect
+                                                            width='100%'
+                                                            height='100%'
+                                                            fill={
+                                                                config.canvasBgColor
+                                                            }
+                                                        />
+                                                        <g
+                                                            dangerouslySetInnerHTML={{
+                                                                __html: svgContent,
+                                                            }}
+                                                        />
+
+                                                        {/* Mask bounding box visualization */}
+                                                        {interactionMode ===
+                                                            'mask' &&
+                                                            clipPath && (
+                                                                <g>
+                                                                    {(() => {
+                                                                        const bounds =
+                                                                            getMaskBounds();
+                                                                        const handleSize = 8;
+                                                                        return (
+                                                                            <>
+                                                                                {/* Bounding box */}
+                                                                                <rect
+                                                                                    x={
+                                                                                        bounds.x
+                                                                                    }
+                                                                                    y={
+                                                                                        bounds.y
+                                                                                    }
+                                                                                    width={
+                                                                                        bounds.width
+                                                                                    }
+                                                                                    height={
+                                                                                        bounds.height
+                                                                                    }
+                                                                                    fill='none'
+                                                                                    stroke='#3b82f6'
+                                                                                    strokeWidth='2'
+                                                                                    strokeDasharray='5,5'
+                                                                                    pointerEvents='none'
+                                                                                />
+                                                                                {/* Corner handles with correct cursors */}
+                                                                                {[
+                                                                                    {
+                                                                                        x: bounds.x,
+                                                                                        y: bounds.y,
+                                                                                        mode: 'resize-tl',
+                                                                                        cursor: 'nwse-resize',
+                                                                                    },
+                                                                                    {
+                                                                                        x:
+                                                                                            bounds.x +
+                                                                                            bounds.width,
+                                                                                        y: bounds.y,
+                                                                                        mode: 'resize-tr',
+                                                                                        cursor: 'nesw-resize',
+                                                                                    },
+                                                                                    {
+                                                                                        x: bounds.x,
+                                                                                        y:
+                                                                                            bounds.y +
+                                                                                            bounds.height,
+                                                                                        mode: 'resize-bl',
+                                                                                        cursor: 'nesw-resize',
+                                                                                    },
+                                                                                    {
+                                                                                        x:
+                                                                                            bounds.x +
+                                                                                            bounds.width,
+                                                                                        y:
+                                                                                            bounds.y +
+                                                                                            bounds.height,
+                                                                                        mode: 'resize-br',
+                                                                                        cursor: 'nwse-resize',
+                                                                                    },
+                                                                                ].map(
+                                                                                    (
+                                                                                        corner,
+                                                                                        i
+                                                                                    ) => (
+                                                                                        <rect
+                                                                                            key={
+                                                                                                i
+                                                                                            }
+                                                                                            x={
+                                                                                                corner.x -
+                                                                                                handleSize /
+                                                                                                    2
+                                                                                            }
+                                                                                            y={
+                                                                                                corner.y -
+                                                                                                handleSize /
+                                                                                                    2
+                                                                                            }
+                                                                                            width={
+                                                                                                handleSize
+                                                                                            }
+                                                                                            height={
+                                                                                                handleSize
+                                                                                            }
+                                                                                            fill='#3b82f6'
+                                                                                            stroke='white'
+                                                                                            strokeWidth='2'
+                                                                                            style={{
+                                                                                                cursor: corner.cursor,
+                                                                                            }}
+                                                                                        />
+                                                                                    )
+                                                                                )}
+                                                                            </>
+                                                                        );
+                                                                    })()}
+                                                                </g>
+                                                            )}
+                                                    </svg>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Sidebar Controls */}
+                                <aside className='order-1 lg:order-2 lg:sticky lg:top-4 lg:self-start'>
+                                    <div className='sidebar-shimmer relative text-white bg-gradient-to-br from-purple-700/70 via-indigo-800/60 to-blue-900/70 backdrop-blur-lg shadow-2xl rounded-3xl p-6 overflow-hidden border border-white/10'>
+                                        <div className='relative z-20'>
+                                            {/* Tab Navigation */}
+                                            <nav className='bg-black/30 backdrop-blur-sm rounded-2xl p-1.5 mb-6 border border-white/10 shadow-md animate-fadeInUp'>
+                                                <div className='flex gap-1'>
+                                                    {sectionMeta.map(
+                                                        ({ id, label }) => (
+                                                            <button
+                                                                key={id}
+                                                                type='button'
+                                                                onClick={() =>
+                                                                    setActiveSection(
+                                                                        id
+                                                                    )
+                                                                }
+                                                                className={`tab-button ${
+                                                                    activeSection ===
+                                                                    id
+                                                                        ? 'active'
+                                                                        : ''
+                                                                }`}
+                                                            >
+                                                                {label}
+                                                            </button>
+                                                        )
+                                                    )}
+                                                </div>
+                                            </nav>
+
+                                            {/* Tab Content */}
+                                            <div className='tab-content-container mb-6'>
+                                                {sectionMeta.map(({ id }) => (
+                                                    <div
+                                                        key={id}
+                                                        className={`tab-content ${
+                                                            activeSection === id
+                                                                ? 'active'
+                                                                : ''
+                                                        }`}
+                                                        data-content={id}
+                                                    >
+                                                        <div className='content-section mb-0'>
+                                                            {renderSectionContent()}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            {/* Action Buttons */}
+                                            <div className='flex flex-col gap-2 pt-4 border-t border-white/20'>
+                                                <button
+                                                    onClick={randomize}
+                                                    className='custom-button button-primary w-full'
+                                                >
+                                                    🎲 Shuffle Seed
+                                                </button>
+                                                <button
+                                                    onClick={downloadSVG}
+                                                    className='custom-button button-success w-full'
+                                                >
+                                                    💾 Download SVG
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </aside>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const appEl = document.getElementById('app');
+            const root = ReactDOM.createRoot(appEl);
+            root.render(<App />);
+        </script>
+    </body>
+</html>
