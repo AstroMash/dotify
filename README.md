@@ -1,41 +1,79 @@
-# Dotify
+<h1 align="center">Dotify</h1>
 
-Makes halftone dot patterns and saves them as SVG files. [Try it here](https://dotify.shultz.app).
+<p align="center">
+  Create customizable halftone dot patterns and export them as clean, scalable SVGs.
+  <br />
+  Entirely in your browser.
+</p>
 
-![Dotify with a halftone pattern on the artboard and the controls beside it](docs/screenshot.jpg)
+<p align="center">
+  <a href="https://app.netlify.com/projects/dotify-halftone/deploys">
+    <img src="https://api.netlify.com/api/v1/badges/a3438f08-1b74-4006-93ad-def3f6181b91/deploy-status" alt="Netlify Status" />
+  </a>
+</p>
 
-## What it does
+<p align="center">
+  <strong><a href="https://dotify.shultz.app">Launch Dotify ↗</a></strong>
+  &nbsp;·&nbsp;
+  <a href="#features">Features</a>
+  &nbsp;·&nbsp;
+  <a href="#keyboard-shortcuts">Shortcuts</a>
+  &nbsp;·&nbsp;
+  <a href="#development">Development</a>
+</p>
 
-- Sets the grid, dot size, angle and randomness, and fills the dots with one color or a gradient.
-- Cuts the pattern to the shape of any SVG you upload.
-- Has ready-made artboard sizes for square, Instagram, Twitter, Facebook and YouTube.
-- Repeats exactly: the same seed always gives the same pattern.
-- Saves a clean SVG. Everything runs in the browser.
+<br />
 
-## Shortcuts
+[![Dotify editor showing a halftone pattern and customization controls](docs/screenshot.jpg)](https://dotify.shultz.app)
 
-| Key | Tool |
-| --- | --- |
-| `V` | Select: move and resize the mask |
-| `H` | Pan |
-| `Z` | Zoom |
-| `R` | Resize the artboard |
-| `Ctrl`/`Cmd` + `0` | Fit to screen |
-| `Ctrl`/`Cmd` + `1` | Actual size |
+## Features
 
-## Run it
+- **Pattern controls** — Fine-tune the grid, dot size, angle, and randomness.
+- **Colors and gradients** — Fill your dots with a solid color or gradient.
+- **SVG masking** — Upload an SVG to constrain the pattern to a custom shape.
+- **Artboard presets** — Start with common dimensions for Instagram, Twitter, Facebook, YouTube, and square formats.
+- **Reproducible patterns** — Use the same seed and settings to recreate a pattern exactly.
+- **Vector export** — Download clean SVGs that scale to any size.
+
+Everything runs locally in your browser.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| <kbd>V</kbd> | Select, move, and resize the mask |
+| <kbd>H</kbd> | Pan |
+| <kbd>Z</kbd> | Zoom |
+| <kbd>R</kbd> | Resize the artboard |
+| <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>0</kbd> | Fit to screen |
+| <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>1</kbd> | Actual size |
+
+## Development
+
+Built with **React**, **Vite**, and **Tailwind CSS**.
+
+### Getting started
 
 ```bash
 npm install
 npm run dev
 ```
 
-`npm run build` makes the finished site in `dist/`. Netlify builds the same thing from `netlify.toml`.
+### Production build
 
-## How it's put together
+```bash
+npm run build
+```
 
-React and Vite, styled with Tailwind. The pattern math in `src/core/` has no React in it. [docs/architecture.md](docs/architecture.md) covers the rest, and [tests/manual.md](tests/manual.md) is the checklist for testing it by hand.
+The production build is written to `dist/`. Netlify uses the same build command, configured in [`netlify.toml`](netlify.toml).
+
+### Under the hood
+
+The pattern generation logic lives in [`src/core/`](src/core/) and is independent of React.
+
+- [Architecture](docs/architecture.md) — How the application fits together.
+- [Manual testing](tests/manual.md) — Checklist for verifying functionality.
 
 ## License
 
-[MIT](LICENSE)
+Released under the [MIT License](LICENSE).
