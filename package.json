@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "Makes halftone dot patterns and saves them as SVG files.",
+  "homepage": "https://dotify.shultz.app",
   "license": "MIT",
   "author": "Matt Shultz",
   "repository": {

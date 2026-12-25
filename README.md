@@ -1,6 +1,6 @@
 # Dotify
 
-Makes halftone dot patterns and saves them as SVG files.
+Makes halftone dot patterns and saves them as SVG files. [Try it here](https://dotify.shultz.app).
 
 ![Dotify with a halftone pattern on the artboard and the controls beside it](docs/screenshot.jpg)
 
