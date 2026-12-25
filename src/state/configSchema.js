@@ -18,10 +18,10 @@ export const DEFAULT_CONFIG = {
   colorGradientAngle: 0,
   gradientOffset: 50,
   
-  // Canvas
-  canvasWidth: 600,
-  canvasHeight: 600,
-  canvasBgColor: '#ffffff',
+  // Artboard (renamed from Canvas)
+  artboardWidth: 600,
+  artboardHeight: 600,
+  artboardBgColor: '#ffffff',
   patternScale: 1,
   patternOffsetX: 0,
   patternOffsetY: 0,
@@ -30,6 +30,18 @@ export const DEFAULT_CONFIG = {
   clipScale: 1,
   clipOffsetX: 0,
   clipOffsetY: 0,
+}
+
+// Workspace state (separate from config, not persisted)
+export const DEFAULT_WORKSPACE = {
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+  currentTool: 'select', // 'select' | 'pan' | 'zoom' | 'artboard'
+  showGrid: false,
+  showDimensions: true,
+  includeBackgroundInExport: false,
+  lockAspectRatio: false,
 }
 
 // Valid ranges for clamping
@@ -41,8 +53,8 @@ export const CONFIG_RANGES = {
   randomRemoval: { min: 0, max: 50 },
   gradientAngle: { min: 0, max: 360 },
   checkerboardThreshold: { min: 0, max: 100 },
-  canvasWidth: { min: 100, max: 2000 },
-  canvasHeight: { min: 100, max: 2000 },
+  artboardWidth: { min: 100, max: 2000 },
+  artboardHeight: { min: 100, max: 2000 },
   patternScale: { min: 0.1, max: 3 },
   patternOffsetX: { min: -500, max: 500 },
   patternOffsetY: { min: -500, max: 500 },

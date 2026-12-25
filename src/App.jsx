@@ -1,10 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useConfig } from './state/useConfig.js'
+import { DEFAULT_WORKSPACE } from './state/configSchema.js'
 import { generatePattern } from './core/generatePattern.js'
 import { generateGradientDef } from './core/gradients.js'
 import { parseSVGMask } from './core/mask.js'
 import { downloadSVG } from './core/svgExport.js'
 import { getMousePosition, getMaskBounds, getCursorForHandle, getHandleAtPoint, isPointInBounds } from './core/geometry.js'
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.js'
+import { calculateFitToScreen } from './interaction/toolController.js'
 import Sidebar from './components/Sidebar.jsx'
 import Canvas from './components/Canvas.jsx'
 
@@ -18,6 +21,14 @@ function App() {
     configRef.current = config
   }, [config])
 
+  // Workspace state (separate from config - not persisted)
+  const [workspace, setWorkspace] = useState(DEFAULT_WORKSPACE)
+
+  // Helper to update workspace properties
+  const updateWorkspace = useCallback((key, value) => {
+    setWorkspace(prev => ({ ...prev, [key]: value }))
+  }, [])
+
   // Mask state
   const [clipPath, setClipPath] = useState(null)
   const [clipPathOriginal, setClipPathOriginal] = useState(null)
@@ -27,11 +38,10 @@ function App() {
 
   // UI state
   const [activeSection, setActiveSection] = useState('pattern-core')
-  const [interactionMode, setInteractionMode] = useState('pan')
   const [isDragging, setIsDragging] = useState(false)
   const [dragMode, setDragMode] = useState(null)
 
-  // SVG content state - generated in useEffect like original
+  // SVG content state - generated in useEffect
   const [svgContent, setSvgContent] = useState('')
   const [maskBounds, setMaskBounds] = useState(null)
 
@@ -40,7 +50,7 @@ function App() {
   const initialConfigRef = useRef(null)
   const maskBoundsRef = useRef(null)
 
-  // Generate pattern and SVG content (like original - single useEffect watching config)
+  // Generate pattern and SVG content
   useEffect(() => {
     const shapes = generatePattern(config)
 
@@ -113,9 +123,64 @@ function App() {
     }
   }, [config, clipPath, clipPathOriginal, showClipOutline, clipViewBox])
 
-  // Mouse event handlers (using refs to avoid stale closures)
+  // Keyboard shortcuts
+  useKeyboardShortcuts({
+    onToolChange: (tool) => updateWorkspace('currentTool', tool),
+    onFitToScreen: () => {
+      // Calculate zoom to fit artboard in viewport (600px workspace height)
+      const viewportWidth = 800 // Approximate workspace width
+      const viewportHeight = 600 // Fixed workspace height
+      const fit = calculateFitToScreen(
+        config.artboardWidth,
+        config.artboardHeight,
+        viewportWidth,
+        viewportHeight
+      )
+      setWorkspace(prev => ({ ...prev, ...fit }))
+    },
+    onActualSize: () => {
+      setWorkspace(prev => ({
+        ...prev,
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+      }))
+    },
+  })
+
+  // Tool change handler
+  const handleToolChange = useCallback((tool) => {
+    updateWorkspace('currentTool', tool)
+  }, [updateWorkspace])
+
+  // Workspace wheel handler (zoom)
+  const handleWorkspaceWheel = useCallback((e) => {
+    e.preventDefault()
+    const delta = e.deltaY > 0 ? 0.9 : 1.1
+    setWorkspace(prev => ({
+      ...prev,
+      zoom: Math.max(0.1, Math.min(5, prev.zoom * delta))
+    }))
+  }, [])
+
+  // Mouse event handlers
   const handleMouseDown = useCallback((e) => {
     e.preventDefault()
+    
+    // Workspace-level tools use client coordinates
+    if (workspace.currentTool === 'pan' || workspace.currentTool === 'zoom') {
+      dragStartRef.current = { x: e.clientX, y: e.clientY }
+      initialConfigRef.current = {
+        zoom: workspace.zoom,
+        panX: workspace.panX,
+        panY: workspace.panY,
+      }
+      setIsDragging(true)
+      setDragMode(workspace.currentTool) // 'pan' or 'zoom'
+      return
+    }
+
+    // Artboard-level tools use SVG coordinates
     const pos = getMousePosition(svgRef.current, e.clientX, e.clientY)
     const currentConfig = configRef.current
     
@@ -128,13 +193,55 @@ function App() {
       clipOffsetX: currentConfig.clipOffsetX,
       clipOffsetY: currentConfig.clipOffsetY,
       clipScale: currentConfig.clipScale,
+      artboardWidth: currentConfig.artboardWidth,
+      artboardHeight: currentConfig.artboardHeight,
     }
     
     setIsDragging(true)
 
-    if (interactionMode === 'pan') {
-      setDragMode('pan')
-    } else if (interactionMode === 'mask' && maskBoundsRef.current) {
+    // Artboard tool - check for edge/corner handles
+    if (workspace.currentTool === 'artboard') {
+      const handleSize = 20 // Click detection size
+      const { artboardWidth, artboardHeight } = currentConfig
+      
+      // Check corners first (priority)
+      if (Math.abs(pos.x) < handleSize && Math.abs(pos.y) < handleSize) {
+        setDragMode('artboard-corner-tl')
+        return
+      }
+      if (Math.abs(pos.x - artboardWidth) < handleSize && Math.abs(pos.y) < handleSize) {
+        setDragMode('artboard-corner-tr')
+        return
+      }
+      if (Math.abs(pos.x) < handleSize && Math.abs(pos.y - artboardHeight) < handleSize) {
+        setDragMode('artboard-corner-bl')
+        return
+      }
+      if (Math.abs(pos.x - artboardWidth) < handleSize && Math.abs(pos.y - artboardHeight) < handleSize) {
+        setDragMode('artboard-corner-br')
+        return
+      }
+      
+      // Check edges
+      if (Math.abs(pos.x - artboardWidth) < handleSize && pos.y > handleSize && pos.y < artboardHeight - handleSize) {
+        setDragMode('artboard-edge-right')
+        return
+      }
+      if (Math.abs(pos.y - artboardHeight) < handleSize && pos.x > handleSize && pos.x < artboardWidth - handleSize) {
+        setDragMode('artboard-edge-bottom')
+        return
+      }
+      if (Math.abs(pos.x) < handleSize && pos.y > handleSize && pos.y < artboardHeight - handleSize) {
+        setDragMode('artboard-edge-left')
+        return
+      }
+      if (Math.abs(pos.y) < handleSize && pos.x > handleSize && pos.x < artboardWidth - handleSize) {
+        setDragMode('artboard-edge-top')
+        return
+      }
+    }
+
+    if (workspace.currentTool === 'select' && maskBoundsRef.current) {
       // Check for handle
       const handleMode = getHandleAtPoint(pos.x, pos.y, maskBoundsRef.current, 10)
       if (handleMode) {
@@ -147,12 +254,122 @@ function App() {
         setDragMode('move')
       }
     }
-  }, [interactionMode])
+  }, [workspace.currentTool, workspace.zoom, workspace.panX, workspace.panY])
 
   const handleMouseMove = useCallback((e) => {
     if (!isDragging || !dragStartRef.current || !initialConfigRef.current) return
     
     e.preventDefault()
+
+    // Workspace-level tools (pan/zoom) use client coordinates
+    if (dragMode === 'pan') {
+      const dx = e.clientX - dragStartRef.current.x
+      const dy = e.clientY - dragStartRef.current.y
+      
+      setWorkspace(prev => ({
+        ...prev,
+        panX: initialConfigRef.current.panX + dx,
+        panY: initialConfigRef.current.panY + dy,
+      }))
+      return
+    }
+
+    if (dragMode === 'zoom') {
+      const dy = e.clientY - dragStartRef.current.y
+      const zoomDelta = dy * -0.01 // Negative so dragging up zooms in
+      const newZoom = Math.max(0.1, Math.min(5, initialConfigRef.current.zoom + zoomDelta))
+      
+      setWorkspace(prev => ({
+        ...prev,
+        zoom: newZoom,
+      }))
+      return
+    }
+
+    // Artboard resize
+    if (dragMode && dragMode.startsWith('artboard-')) {
+      const pos = getMousePosition(svgRef.current, e.clientX, e.clientY)
+      const dx = pos.x - dragStartRef.current.x
+      const dy = pos.y - dragStartRef.current.y
+      const initialConfig = initialConfigRef.current
+      
+      const aspectRatio = initialConfig.artboardWidth / initialConfig.artboardHeight
+      const locked = workspace.lockAspectRatio
+      
+      let newWidth = initialConfig.artboardWidth
+      let newHeight = initialConfig.artboardHeight
+      
+      // Handle corners
+      if (dragMode === 'artboard-corner-br') {
+        if (locked) {
+          // Use the larger change to maintain aspect ratio
+          const avgDelta = (dx + dy) / 2
+          newWidth = Math.max(100, Math.min(2000, initialConfig.artboardWidth + avgDelta))
+          newHeight = Math.max(100, Math.min(2000, newWidth / aspectRatio))
+        } else {
+          newWidth = Math.max(100, Math.min(2000, initialConfig.artboardWidth + dx))
+          newHeight = Math.max(100, Math.min(2000, initialConfig.artboardHeight + dy))
+        }
+      } else if (dragMode === 'artboard-corner-bl') {
+        if (locked) {
+          const avgDelta = (-dx + dy) / 2
+          newWidth = Math.max(100, Math.min(2000, initialConfig.artboardWidth + avgDelta))
+          newHeight = Math.max(100, Math.min(2000, newWidth / aspectRatio))
+        } else {
+          newWidth = Math.max(100, Math.min(2000, initialConfig.artboardWidth - dx))
+          newHeight = Math.max(100, Math.min(2000, initialConfig.artboardHeight + dy))
+        }
+      } else if (dragMode === 'artboard-corner-tr') {
+        if (locked) {
+          const avgDelta = (dx - dy) / 2
+          newWidth = Math.max(100, Math.min(2000, initialConfig.artboardWidth + avgDelta))
+          newHeight = Math.max(100, Math.min(2000, newWidth / aspectRatio))
+        } else {
+          newWidth = Math.max(100, Math.min(2000, initialConfig.artboardWidth + dx))
+          newHeight = Math.max(100, Math.min(2000, initialConfig.artboardHeight - dy))
+        }
+      } else if (dragMode === 'artboard-corner-tl') {
+        if (locked) {
+          const avgDelta = (-dx - dy) / 2
+          newWidth = Math.max(100, Math.min(2000, initialConfig.artboardWidth + avgDelta))
+          newHeight = Math.max(100, Math.min(2000, newWidth / aspectRatio))
+        } else {
+          newWidth = Math.max(100, Math.min(2000, initialConfig.artboardWidth - dx))
+          newHeight = Math.max(100, Math.min(2000, initialConfig.artboardHeight - dy))
+        }
+      }
+      // Handle edges
+      else if (dragMode === 'artboard-edge-right') {
+        newWidth = Math.max(100, Math.min(2000, initialConfig.artboardWidth + dx))
+        if (locked) {
+          newHeight = Math.max(100, Math.min(2000, newWidth / aspectRatio))
+        }
+      } else if (dragMode === 'artboard-edge-left') {
+        newWidth = Math.max(100, Math.min(2000, initialConfig.artboardWidth - dx))
+        if (locked) {
+          newHeight = Math.max(100, Math.min(2000, newWidth / aspectRatio))
+        }
+      } else if (dragMode === 'artboard-edge-bottom') {
+        newHeight = Math.max(100, Math.min(2000, initialConfig.artboardHeight + dy))
+        if (locked) {
+          newWidth = Math.max(100, Math.min(2000, newHeight * aspectRatio))
+        }
+      } else if (dragMode === 'artboard-edge-top') {
+        newHeight = Math.max(100, Math.min(2000, initialConfig.artboardHeight - dy))
+        if (locked) {
+          newWidth = Math.max(100, Math.min(2000, newHeight * aspectRatio))
+        }
+      }
+      
+      setConfig(prev => ({
+        ...prev,
+        artboardWidth: Math.round(newWidth),
+        artboardHeight: Math.round(newHeight),
+      }))
+      return
+    }
+
+    // Artboard-level tools use SVG coordinates
     const pos = getMousePosition(svgRef.current, e.clientX, e.clientY)
     const dx = pos.x - dragStartRef.current.x
     const dy = pos.y - dragStartRef.current.y
@@ -160,14 +377,7 @@ function App() {
     // Capture ref values to avoid race conditions with mouseUp
     const initialConfig = initialConfigRef.current
 
-    if (dragMode === 'pan') {
-      // Pan mode - update pattern offset
-      setConfig(prev => ({
-        ...prev,
-        patternOffsetX: initialConfig.patternOffsetX + dx,
-        patternOffsetY: initialConfig.patternOffsetY + dy,
-      }))
-    } else if (dragMode === 'move') {
+    if (dragMode === 'move') {
       // Move mask
       setConfig(prev => ({
         ...prev,
@@ -221,7 +431,7 @@ function App() {
         }))
       }
     }
-  }, [isDragging, dragMode, setConfig])
+  }, [isDragging, dragMode, setConfig, setWorkspace])
 
   const handleMouseUp = useCallback(() => {
     setIsDragging(false)
@@ -232,13 +442,29 @@ function App() {
 
   // Get cursor style
   const getCursor = useCallback(() => {
-    if (isDragging) return 'grabbing'
-    if (interactionMode === 'pan') return 'grab'
-    if (interactionMode === 'mask' && dragMode) {
+    if (isDragging) {
+      if (dragMode === 'pan') return 'grabbing'
+      if (dragMode === 'zoom') return 'ns-resize'
+      if (dragMode && dragMode.startsWith('artboard-corner')) {
+        if (dragMode.includes('tl') || dragMode.includes('br')) return 'nwse-resize'
+        return 'nesw-resize'
+      }
+      if (dragMode && dragMode.startsWith('artboard-edge')) {
+        if (dragMode.includes('left') || dragMode.includes('right')) return 'ew-resize'
+        return 'ns-resize'
+      }
+      return 'grabbing'
+    }
+    
+    if (workspace.currentTool === 'pan') return 'grab'
+    if (workspace.currentTool === 'zoom') return 'ns-resize'
+    if (workspace.currentTool === 'artboard') return 'crosshair'
+    if (workspace.currentTool === 'select' && dragMode) {
       return getCursorForHandle(dragMode)
     }
+    
     return 'default'
-  }, [isDragging, interactionMode, dragMode])
+  }, [isDragging, workspace.currentTool, dragMode])
 
   // SVG upload handler
   const handleSVGUpload = (event) => {
@@ -263,7 +489,7 @@ function App() {
 
         setShowClipOutline(true)
         setActiveSection('clip-mask')
-        setInteractionMode('mask')
+        updateWorkspace('currentTool', 'select')
       } catch (error) {
         alert('Error parsing SVG: ' + error.message)
       }
@@ -285,12 +511,18 @@ function App() {
       clipOffsetX: 0,
       clipOffsetY: 0,
     }))
-    setInteractionMode('pan')
+    updateWorkspace('currentTool', 'pan')
   }
 
   // Export SVG
   const handleDownload = () => {
-    downloadSVG(svgContent, config.canvasWidth, config.canvasHeight, config.canvasBgColor)
+    downloadSVG(
+      svgContent, 
+      config.artboardWidth, 
+      config.artboardHeight, 
+      config.artboardBgColor,
+      workspace.includeBackgroundInExport
+    )
   }
 
   return (
@@ -316,8 +548,9 @@ function App() {
               ref={svgRef}
               config={config}
               svgContent={svgContent}
-              interactionMode={interactionMode}
-              onModeChange={setInteractionMode}
+              workspace={workspace}
+              onWorkspaceWheel={handleWorkspaceWheel}
+              onToolChange={handleToolChange}
               hasClipPath={!!clipPath}
               isDragging={isDragging}
               dragMode={dragMode}
@@ -326,7 +559,7 @@ function App() {
               onMouseUp={handleMouseUp}
               getCursor={getCursor}
               maskBounds={maskBounds}
-              showMaskBounds={interactionMode === 'mask' && clipPath}
+              showMaskBounds={workspace.currentTool === 'select' && clipPath}
             />
           </div>
 
@@ -345,6 +578,8 @@ function App() {
             onClearClip={handleClearClip}
             onToggleOutline={setShowClipOutline}
             onDownload={handleDownload}
+            workspace={workspace}
+            updateWorkspace={updateWorkspace}
           />
         </div>
       </div>

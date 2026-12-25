@@ -47,14 +47,14 @@ export function interpolateColor(color1, color2, factor) {
  * Generate SVG gradient definition for color gradients
  */
 export function generateGradientDef(config) {
-  const { colorGradientAngle, gradientStartColor, gradientEndColor, gradientOffset, canvasWidth, canvasHeight } = config
+  const { colorGradientAngle, gradientStartColor, gradientEndColor, gradientOffset, artboardWidth, artboardHeight } = config
   
   const angleRad = (colorGradientAngle * Math.PI) / 180
-  const diagonalLength = Math.sqrt(canvasWidth * canvasWidth + canvasHeight * canvasHeight)
+  const diagonalLength = Math.sqrt(artboardWidth * artboardWidth + artboardHeight * artboardHeight)
   const halfDiagonal = diagonalLength / 2
   
-  const centerX = canvasWidth / 2
-  const centerY = canvasHeight / 2
+  const centerX = artboardWidth / 2
+  const centerY = artboardHeight / 2
   
   const x1 = centerX - halfDiagonal * Math.cos(angleRad)
   const y1 = centerY - halfDiagonal * Math.sin(angleRad)

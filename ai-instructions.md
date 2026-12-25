@@ -28,7 +28,7 @@
   App.jsx               - Main component, orchestrates everything
   
   /state
-    configSchema.js     - DEFAULT_CONFIG, ranges, clamp function
+    configSchema.js     - DEFAULT_CONFIG, DEFAULT_WORKSPACE, ranges, clamp
     useConfig.js        - Config state hook with updateConfig, randomize
   
   /core                 - Pure functions (no React/DOM)
@@ -41,13 +41,20 @@
     svgExport.js        - downloadSVG() function
   
   /interaction          - Controller factories (event handler logic)
-    panController.js    - Pan mode handlers
+    panController.js    - Pan mode handlers (pattern pan)
     maskController.js   - Mask move/resize with anchor point logic
+    toolController.js   - Workspace tool handlers (select, pan, zoom, artboard)
+  
+  /hooks
+    useKeyboardShortcuts.js - Keyboard shortcuts (V/H/Z/R, Cmd+0/1)
   
   /components
+    Workspace.jsx       - Infinite canvas container (pan/zoom)
+    Artboard.jsx        - Export boundary (shows dimensions, pattern overflow)
+    ToolPalette.jsx     - Vertical tool selector
+    Canvas.jsx          - Main workspace wrapper
     Sidebar.jsx         - Control panel with tabs
-    Canvas.jsx          - SVG rendering + mouse interactions
-    Toolbar.jsx         - Floating mode switcher (pan/mask)
+    Toolbar.jsx         - (Legacy) Floating mode switcher
     Tabs.jsx            - Tab navigation component
     InfoHint.jsx        - Tooltip component (? icon with hover text)
     ColorPicker.jsx     - Color input wrapper
@@ -56,7 +63,7 @@
       GridControls.jsx  - Pattern tab controls
       SizeControls.jsx  - Dots tab controls
       ColorControls.jsx - Color tab controls (solid/gradient)
-      CanvasControls.jsx - Canvas tab controls
+      ArtboardControls.jsx - Artboard tab controls (renamed from Canvas)
       MaskControls.jsx  - Mask tab controls (upload, transform)
 ```
 
@@ -64,7 +71,7 @@
 
 ## Core State Structure
 
-### Config Object
+### Config Object (Persisted Pattern Settings)
 
 ```javascript
 config = {
@@ -86,10 +93,10 @@ config = {
   colorGradientAngle: 0,  // Gradient color direction
   gradientOffset: 50,     // Midpoint position (0-100%)
   
-  // Canvas
-  canvasWidth: 600,
-  canvasHeight: 600,
-  canvasBgColor: '#ffffff',
+  // Artboard (renamed from Canvas)
+  artboardWidth: 600,
+  artboardHeight: 600,
+  artboardBgColor: '#ffffff',
   patternScale: 1,        // Uniform scale multiplier
   patternOffsetX: 0,      // Pattern position
   patternOffsetY: 0,
@@ -98,6 +105,20 @@ config = {
   clipScale: 1,           // Mask size multiplier
   clipOffsetX: 0,         // Mask position
   clipOffsetY: 0,
+}
+```
+
+### Workspace State (Session-Only View Settings)
+
+```javascript
+workspace = {
+  zoom: 1,                        // Workspace zoom level (0.1-5)
+  panX: 0,                        // Workspace pan X
+  panY: 0,                        // Workspace pan Y
+  currentTool: 'select',          // 'select' | 'pan' | 'zoom' | 'artboard'
+  showGrid: false,                // Show workspace grid (future)
+  showDimensions: true,           // Show artboard dimensions label
+  includeBackgroundInExport: false, // Export with artboard background
 }
 ```
 
@@ -110,6 +131,29 @@ clipFileName: string             // Uploaded file name
 clipViewBox: { width, height }   // Parsed viewBox dimensions (CRITICAL)
 showClipOutline: boolean         // Toggle outline visibility
 ```
+
+---
+
+## New Mental Model: Workspace → Artboard → Pattern
+
+### Workspace (Infinite Canvas)
+- **Purpose**: Pan/zoom navigation around the artboard
+- **Background**: Dark (#1a1a1a) with subtle grid (2px, 2% opacity)
+- **Transform**: Applied to artboard-container with `translate(panX, panY) scale(zoom)`
+- **Default tool**: 'select' (for mask manipulation)
+
+### Artboard (Export Boundary)
+- **Purpose**: Defines what gets exported
+- **Visualization**: 
+  - Border with shadow
+  - Dimensions label (e.g., "600 × 600px")
+  - Pattern extends beyond bounds (dimmed at 0.2 opacity)
+- **NOT a clipping container**: Pattern renders outside artboard
+
+### Pattern (Halftone Dots)
+- **Generation**: Pure function based on config
+- **Rendering**: Full pattern inside artboard + overflow preview outside
+- **Clipping**: Only when mask (clipPath) is active
 
 ---
 
@@ -159,12 +203,34 @@ Always use functional updates to avoid stale closure bugs:
 ```javascript
 // ✅ Correct
 setConfig(prev => ({ ...prev, gridSize: 20 }))
+setWorkspace(prev => ({ ...prev, zoom: 1.5 }))
 
 // ❌ Wrong - stale closure risk
 setConfig({ ...config, gridSize: 20 })
 ```
 
-### 4. Mask Bounds Calculation
+### 4. Workspace vs Pattern State
+
+**CRITICAL**: Workspace state (zoom/pan) is separate from pattern config.
+
+```javascript
+// Workspace pan - moves the view
+setWorkspace(prev => ({ ...prev, panX, panY }))
+
+// Pattern offset - shifts the pattern within artboard
+setConfig(prev => ({ ...prev, patternOffsetX, patternOffsetY }))
+```
+
+### 5. Tool System
+
+Tools are session-only state in `workspace.currentTool`:
+
+- **select**: Manipulate mask (move/resize)
+- **pan**: Pan workspace view (NOT pattern offset)
+- **zoom**: Zoom workspace (mousewheel)
+- **artboard**: Resize artboard (future)
+
+### 6. Mask Bounds Calculation
 
 **CRITICAL:** Use parsed viewBox dimensions, NEVER hardcode 100×100.
 
@@ -187,7 +253,7 @@ const bounds = {
 }
 ```
 
-### 5. Mask Resize Anchor Point
+### 7. Mask Resize Anchor Point
 
 Corner resize must scale around **opposite corner** (anchor point):
 
@@ -212,7 +278,7 @@ setConfig(prev => ({
 }))
 ```
 
-### 6. Pan Mode Updates
+### 8. Pan Mode Updates
 
 Pattern offset updates during drag **must not** trigger slider updates:
 
@@ -234,7 +300,7 @@ dragStart = pos
 updateConfig('patternOffsetX', newValue) // Don't do this during drag
 ```
 
-### 6.1. Race Condition: Refs in setState Callbacks
+### 8.1. Race Condition: Refs in setState Callbacks
 
 **CRITICAL:** Never access refs directly inside setState callbacks - always capture the value first.
 
@@ -271,7 +337,7 @@ const handleMouseMove = (e) => {
 
 **The fix:** Capture ref values into local variables before using them in async callbacks.
 
-### 7. Pattern Offset Application
+### 9. Pattern Offset Application
 
 Offsets applied during SVG generation, NOT in pattern calculation:
 
@@ -288,6 +354,19 @@ shapes.map(s => `
   />
 `)
 ```
+
+### 10. Keyboard Shortcuts
+
+```javascript
+// V = select tool
+// H = pan tool  
+// Z = zoom tool
+// R = artboard tool
+// Cmd/Ctrl + 0 = fit to screen
+// Cmd/Ctrl + 1 = actual size (100%)
+```
+
+Shortcuts are non-blocking (don't trigger when typing in inputs).
 
 ---
 
@@ -354,6 +433,20 @@ export function getMousePosition(svg, clientX, clientY) {
 
 ## SVG Generation
 
+### Artboard Background (Optional in Export)
+
+```javascript
+const includeBackground = workspace.includeBackgroundInExport
+
+downloadSVG(
+  svgContent,
+  config.artboardWidth,
+  config.artboardHeight,
+  config.artboardBgColor,
+  includeBackground  // Default: false
+)
+```
+
 ### Gradient Color Mode
 
 ```javascript
@@ -406,6 +499,10 @@ const patternGroup = clipPath
   : shapesStr
 ```
 
+### Pattern Overflow (Visual Only)
+
+Artboard.jsx renders a dimmed copy of the pattern outside the artboard bounds for visual reference (opacity: 0.2, pointer-events: none).
+
 ---
 
 ## Performance Optimization
@@ -428,8 +525,8 @@ const shapes = useMemo(() => {
   config.checkerboardThreshold,
   config.seed,
   config.patternScale,
-  config.canvasWidth,
-  config.canvasHeight,
+  config.artboardWidth,
+  config.artboardHeight,
 ])
 
 // ❌ Wrong - too broad, causes unnecessary recalculations
@@ -447,17 +544,20 @@ Five tabs controlled by `activeSection` state:
 - `pattern-core` - Pattern tab (Grid controls)
 - `dot-shape` - Dots tab (Size controls)
 - `color-style` - Color tab (Solid/gradient)
-- `canvas-setup` - Canvas tab (Size, offset)
+- `canvas-setup` - **Artboard** tab (Size, offset) - renamed from Canvas
 - `clip-mask` - Mask tab (SVG upload, transform)
 
 **Auto-switch to Mask tab** when SVG uploaded successfully.
 
-### Floating Toolbar
+### Tool Palette (New)
 
-Mode switcher in Canvas component:
+Vertical toolbar in Workspace:
+- ⌖ Select (V) - Default tool
+- 🖐️ Pan (H)
+- 🔍 Zoom (Z)
+- ⬚ Artboard (R)
 
-- 🖐️ Pan mode (always enabled)
-- ✏️ Mask mode (disabled when no mask)
+Position: `absolute left-20 top-50% translateY(-50%)`
 
 ### InfoHint Component
 
@@ -510,13 +610,18 @@ setConfig(prev => ({
 }))
 ```
 
+### ❌ Don't Confuse Workspace Pan with Pattern Offset
+
+- **Workspace pan**: Moves the view (session-only)
+- **Pattern offset**: Moves the pattern on artboard (persisted in config)
+
 ---
 
 ## Development Workflows
 
 ### Adding a New Control
 
-1. Add default value to `configSchema.js`
+1. Add default value to `configSchema.js` (config or workspace)
 2. Add range to `CONFIG_RANGES` if applicable
 3. Add control JSX to appropriate `Controls/*.jsx` component
 4. Pattern regenerates automatically via `App.jsx` useEffect
@@ -567,6 +672,7 @@ Includes XML declaration:
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <svg width="..." height="..." xmlns="http://www.w3.org/2000/svg">
+  <!-- Optional: background rect if includeBackgroundInExport is true -->
   <rect width="100%" height="100%" fill="..."/>
   ...
 </svg>
@@ -574,7 +680,7 @@ Includes XML declaration:
 
 ### Viewport Units
 
-Canvas uses absolute pixels (100-2000px range).
+Artboard uses absolute pixels (100-2000px range).
 
 ---
 
@@ -587,6 +693,7 @@ These behaviors are **preserved from original**:
 3. Checkerboard uses `(row + col) % 2` formula
 4. Gradient sizing uses trigonometry (not linear interpolation)
 5. Mask bounds use actual viewBox dimensions from SVG
+6. Pattern renders beyond artboard bounds (dimmed preview)
 
 ---
 
@@ -626,6 +733,38 @@ npm run preview  # Preview production build
 3. **Maintainability**: Small files, clear responsibilities
 4. **Performance**: Memoization prevents unnecessary recalculations
 5. **Extensibility**: Easy to add features without breaking existing code
+6. **Professional UX**: Workspace/Artboard model matches industry standards (Figma, Adobe)
+
+---
+
+## Recent Refactor: Workspace/Artboard System
+
+### Changes Made
+
+1. **Terminology**:
+   - `canvas*` → `artboard*` in config
+   - Canvas tab → Artboard tab in UI
+
+2. **New Components**:
+   - `Workspace.jsx`: Infinite canvas container with pan/zoom
+   - `Artboard.jsx`: Export boundary with dimensions + pattern overflow
+   - `ToolPalette.jsx`: Vertical tool selector
+
+3. **Workspace State** (session-only):
+   - `zoom`, `panX`, `panY`: View navigation
+   - `currentTool`: 'select' | 'pan' | 'zoom' | 'artboard'
+   - `showDimensions`: Toggle artboard size label
+   - `includeBackgroundInExport`: Export option (default: false)
+
+4. **Interaction Changes**:
+   - Default tool: 'select' (was 'pan')
+   - Keyboard shortcuts: V/H/Z/R for tools, Cmd+0/1 for zoom
+   - Pattern extends beyond artboard (dimmed at 0.2 opacity)
+
+5. **Export Changes**:
+   - Background inclusion now optional (default: OFF)
+   - Export only captures artboard bounds
+   - Pattern data exists beyond export area
 
 ---
 
@@ -634,9 +773,11 @@ npm run preview  # Preview production build
 ### Easy Additions
 
 - localStorage persistence (save/load presets)
-- Keyboard shortcuts
+- More keyboard shortcuts
 - Export to PNG/WebP via canvas
 - Color presets
+- Artboard resize tool implementation
+- Workspace grid toggle
 
 ### Medium Additions
 
@@ -644,6 +785,7 @@ npm run preview  # Preview production build
 - Unit tests with Vitest
 - Tailwind build (optimize bundle)
 - Accessibility improvements
+- Artboard presets (Instagram, Twitter, etc.)
 
 ### Complex Additions
 
@@ -651,6 +793,7 @@ npm run preview  # Preview production build
 - Multi-layer patterns
 - Animation export
 - WebGL rendering for large canvases
+- Collaborative editing
 
 ---
 

@@ -470,6 +470,62 @@
       svg g rect[style*='cursor'] {
         pointer-events: all;
       }
+
+      /* Workspace - Infinite canvas */
+      .workspace {
+        cursor: grab;
+      }
+
+      .workspace:active {
+        cursor: grabbing;
+      }
+
+      /* Artboard */
+      .artboard-container {
+        pointer-events: all;
+      }
+
+      .artboard {
+        display: block;
+      }
+
+      .artboard-bg {
+        pointer-events: all;
+      }
+
+      .artboard-dimensions {
+        position: absolute;
+        top: -24px;
+        left: 0;
+        font-size: 11px;
+        color: #888;
+        user-select: none;
+        white-space: nowrap;
+      }
+
+      .pattern-overflow {
+        position: absolute;
+        opacity: 0.2;
+        pointer-events: none;
+      }
+
+      /* Tool Palette */
+      .tool-palette {
+        z-index: 10;
+      }
+
+      .tool-button {
+        transition: all 0.2s ease;
+      }
+
+      .tool-button:hover {
+        transform: scale(1.05);
+        background: rgba(0, 0, 0, 0.8) !important;
+      }
+
+      .tool-button.active {
+        transform: scale(1.02);
+      }
     </style>
   </head>
   <body class="min-h-screen">

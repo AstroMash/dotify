@@ -3,14 +3,14 @@ import Tabs from './Tabs.jsx'
 import GridControls from './Controls/GridControls.jsx'
 import SizeControls from './Controls/SizeControls.jsx'
 import ColorControls from './Controls/ColorControls.jsx'
-import CanvasControls from './Controls/CanvasControls.jsx'
+import ArtboardControls from './Controls/ArtboardControls.jsx'
 import MaskControls from './Controls/MaskControls.jsx'
 
 const SECTION_META = [
   { id: 'pattern-core', label: 'Pattern' },
   { id: 'dot-shape', label: 'Dots' },
   { id: 'color-style', label: 'Color' },
-  { id: 'canvas-setup', label: 'Canvas' },
+  { id: 'canvas-setup', label: 'Artboard' },
   { id: 'clip-mask', label: 'Mask' },
 ]
 
@@ -26,9 +26,9 @@ const SECTION_RESET_KEYS = {
     'gradientOffset',
   ],
   'canvas-setup': [
-    'canvasWidth',
-    'canvasHeight',
-    'canvasBgColor',
+    'artboardWidth',
+    'artboardHeight',
+    'artboardBgColor',
     'patternScale',
     'patternOffsetX',
     'patternOffsetY',
@@ -50,6 +50,8 @@ function Sidebar({
   onClearClip,
   onToggleOutline,
   onDownload,
+  workspace,
+  updateWorkspace,
 }) {
   const [animationKey, setAnimationKey] = useState(0)
 
@@ -97,9 +99,11 @@ function Sidebar({
         )
       case 'canvas-setup':
         return (
-          <CanvasControls
+          <ArtboardControls
             config={config}
             updateConfig={updateConfig}
+            workspace={workspace}
+            updateWorkspace={updateWorkspace}
             onReset={() => handleSectionReset('canvas-setup')}
           />
         )

@@ -1,12 +1,19 @@
 import { forwardRef } from 'react'
-import Toolbar from './Toolbar.jsx'
+import Workspace from './Workspace.jsx'
+import Artboard from './Artboard.jsx'
+import ToolPalette from './ToolPalette.jsx'
 
+/**
+ * Canvas - Main workspace container
+ * Contains Workspace (infinite canvas) > Artboard (export boundary) > Pattern
+ */
 const Canvas = forwardRef(function Canvas(
   {
     config,
     svgContent,
-    interactionMode,
-    onModeChange,
+    workspace,
+    onWorkspaceWheel,
+    onToolChange,
     hasClipPath,
     isDragging,
     dragMode,
@@ -19,106 +26,48 @@ const Canvas = forwardRef(function Canvas(
   },
   ref
 ) {
-  const handleSize = 8
-
   return (
     <div className="rounded-3xl border border-white/10 bg-white/10 backdrop-blur-lg shadow-2xl p-6 relative overflow-hidden">
       <div className="relative z-10">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <h2 className="text-xl font-semibold text-white">Live Preview</h2>
+          <div className="text-xs text-white/50">
+            Zoom: {(workspace.zoom * 100).toFixed(0)}%
+          </div>
         </div>
 
-        <div className="relative overflow-auto rounded-xl border border-white/20 bg-black/40 p-4 shadow-inner">
-          <Toolbar
-            interactionMode={interactionMode}
-            onModeChange={onModeChange}
-            hasClipPath={hasClipPath}
+        {/* Workspace container with fixed height */}
+        <div
+          className="relative rounded-xl border border-white/20 overflow-hidden shadow-inner"
+          style={{ height: '600px' }}
+        >
+          {/* Tool Palette */}
+          <ToolPalette
+            currentTool={workspace.currentTool}
+            onToolChange={onToolChange}
           />
 
-          {/* Overflow indicators */}
-          {config.canvasWidth > 800 && (
-            <div className="absolute top-1/2 right-2 -translate-y-1/2 text-white/50 text-2xl pointer-events-none animate-pulse">
-              →
-            </div>
-          )}
-          {config.canvasHeight > 800 && (
-            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-white/50 text-2xl pointer-events-none animate-pulse">
-              ↓
-            </div>
-          )}
-
-          <div
-            className="inline-block"
-            style={{ backgroundColor: config.canvasBgColor }}
+          {/* Workspace with infinite canvas */}
+          <Workspace
+            workspace={workspace}
+            onWheel={onWorkspaceWheel}
+            className="w-full h-full"
           >
-            <svg
+            <Artboard
               ref={ref}
-              width={config.canvasWidth}
-              height={config.canvasHeight}
-              xmlns="http://www.w3.org/2000/svg"
-              style={{
-                display: 'block',
-                cursor: isDragging ? 'grabbing' : getCursor(),
-              }}
+              config={config}
+              workspace={workspace}
+              svgContent={svgContent}
               onMouseDown={onMouseDown}
               onMouseMove={onMouseMove}
               onMouseUp={onMouseUp}
-              onMouseLeave={onMouseUp}
-            >
-              <rect width="100%" height="100%" fill={config.canvasBgColor} />
-              <g dangerouslySetInnerHTML={{ __html: svgContent }} />
-
-              {/* Mask bounding box visualization */}
-              {showMaskBounds && maskBounds && (
-                <g>
-                  {/* Bounding box */}
-                  <rect
-                    x={maskBounds.x}
-                    y={maskBounds.y}
-                    width={maskBounds.width}
-                    height={maskBounds.height}
-                    fill="none"
-                    stroke="#3b82f6"
-                    strokeWidth="2"
-                    strokeDasharray="5,5"
-                    pointerEvents="none"
-                  />
-
-                  {/* Corner handles */}
-                  {[
-                    { x: maskBounds.x, y: maskBounds.y, cursor: 'nwse-resize' },
-                    {
-                      x: maskBounds.x + maskBounds.width,
-                      y: maskBounds.y,
-                      cursor: 'nesw-resize',
-                    },
-                    {
-                      x: maskBounds.x,
-                      y: maskBounds.y + maskBounds.height,
-                      cursor: 'nesw-resize',
-                    },
-                    {
-                      x: maskBounds.x + maskBounds.width,
-                      y: maskBounds.y + maskBounds.height,
-                      cursor: 'nwse-resize',
-                    },
-                  ].map((handle, i) => (
-                    <rect
-                      key={i}
-                      x={handle.x - handleSize / 2}
-                      y={handle.y - handleSize / 2}
-                      width={handleSize}
-                      height={handleSize}
-                      fill="#3b82f6"
-                      stroke="white"
-                      strokeWidth="1"
-                      style={{ cursor: handle.cursor }}
-                    />
-                  ))}
-                </g>
-              )}
-            </svg>
-          </div>
+              getCursor={getCursor}
+              maskBounds={maskBounds}
+              showMaskBounds={showMaskBounds}
+              showArtboardHandles={workspace.currentTool === 'artboard'}
+              isDragging={isDragging}
+            />
+          </Workspace>
         </div>
       </div>
     </div>

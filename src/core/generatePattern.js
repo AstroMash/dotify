@@ -10,8 +10,8 @@ import { shouldRemoveCheckerboard } from './checkerboard.js'
  */
 export function generatePattern(config) {
   const {
-    canvasWidth,
-    canvasHeight,
+    artboardWidth,
+    artboardHeight,
     gridSize,
     maxSize,
     minSize,
@@ -29,8 +29,8 @@ export function generatePattern(config) {
   const rng = createSeededRNG(seed * 10000)
 
   const effectiveGridSize = gridSize * patternScale
-  const cols = Math.ceil(canvasWidth / effectiveGridSize)
-  const rows = Math.ceil(canvasHeight / effectiveGridSize)
+  const cols = Math.ceil(artboardWidth / effectiveGridSize)
+  const rows = Math.ceil(artboardHeight / effectiveGridSize)
 
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
@@ -44,8 +44,8 @@ export function generatePattern(config) {
         gradientAngle,
         maxSize,
         minSize,
-        canvasWidth,
-        canvasHeight,
+        artboardWidth,
+        artboardHeight,
         patternScale
       )
 
