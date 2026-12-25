@@ -1,24 +1,17 @@
 /**
- * Create a deterministic random number generator from a seed.
- * Returns a function that generates reproducible pseudo-random numbers [0, 1).
- * 
- * CRITICAL: Never use Math.random() anywhere in the codebase.
- * All randomness must be seeded for reproducible patterns.
+ * Random numbers between 0 and 1 that come out the same every time for the same seed.
+ * Dot removal uses this instead of Math.random(), so a pattern can be recreated exactly.
  */
 export function createSeededRNG(seed) {
   let state = seed * 10000
-  
+
   return function next() {
     const x = Math.sin(state++) * 10000
     return x - Math.floor(x)
   }
 }
 
-/**
- * Legacy single-call seeded random (kept for compatibility).
- * For multiple random values, prefer createSeededRNG().
- */
-export function seededRandom(seed) {
-  const x = Math.sin(seed) * 10000
-  return x - Math.floor(x)
+/** Pick a new seed: a whole number from 0 to 9999, the same number the seed box shows. */
+export function randomSeed() {
+  return Math.floor(Math.random() * 10000)
 }

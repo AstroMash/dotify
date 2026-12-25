@@ -1,33 +1,28 @@
-import { forwardRef } from 'react'
+import { useEffect } from 'react'
 
-/**
- * Workspace - Infinite canvas container with pan/zoom
- * Background: dark with subtle grid pattern
- */
-const Workspace = forwardRef(function Workspace(
-  { children, workspace, onWheel, className = '' },
-  ref
-) {
-  const { zoom, panX, panY } = workspace
+/** The dark area around the artboard. Everything the tools do starts here. */
+function Workspace({ workspaceRef, workspace, cursor, canDrag, handlers, onWheel, children }) {
+  // React listens for the wheel in a way that can't stop the page from scrolling
+  useEffect(() => {
+    const element = workspaceRef.current
+    element.addEventListener('wheel', onWheel, { passive: false })
+    return () => element.removeEventListener('wheel', onWheel)
+  }, [workspaceRef, onWheel])
 
   return (
     <div
-      ref={ref}
-      className={`workspace relative overflow-hidden ${className}`}
-      onWheel={onWheel}
+      ref={workspaceRef}
+      className="workspace"
       style={{
-        background: '#1a1a1a',
-        backgroundImage: `
-          linear-gradient(rgba(255,255,255,.02) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px)
-        `,
-        backgroundSize: '20px 20px',
-        backgroundPosition: `${panX}px ${panY}px`,
+        cursor,
+        touchAction: canDrag ? 'none' : 'auto',
+        backgroundPosition: `${workspace.panX}px ${workspace.panY}px`,
       }}
+      {...handlers}
     >
       {children}
     </div>
   )
-})
+}
 
 export default Workspace

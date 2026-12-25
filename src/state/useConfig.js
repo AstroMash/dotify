@@ -1,60 +1,30 @@
 import { useState, useCallback } from 'react'
+import { randomSeed } from '../core/seededRandom.js'
 import { DEFAULT_CONFIG, clampValue } from './configSchema.js'
 
+/** Everything that defines a pattern, and the ways to change it. */
 export function useConfig() {
-  // Initialize with random seed
-  const [config, setConfig] = useState(() => ({
-    ...DEFAULT_CONFIG,
-    seed: Math.random(),
-  }))
+  const [config, setConfig] = useState(() => ({ ...DEFAULT_CONFIG, seed: randomSeed() }))
 
-  // Update a single config value with clamping (useCallback for stability)
+  // Change one setting, kept within its range
   const updateConfig = useCallback((key, value) => {
-    setConfig(prev => ({
-      ...prev,
-      [key]: prepareValue(key, clampValue(key, value)),
-    }))
+    setConfig((prev) => ({ ...prev, [key]: clampValue(key, value) }))
   }, [])
 
-  // Randomize seed
   const randomize = useCallback(() => {
-    setConfig(prev => ({
-      ...prev,
-      seed: Math.random(),
-    }))
+    setConfig((prev) => ({ ...prev, seed: randomSeed() }))
   }, [])
 
+  // Put some settings back to their defaults. The seed gets a new random value.
   const resetConfig = useCallback((keys) => {
-    if (!Array.isArray(keys) || keys.length === 0) return
-    setConfig(prev => {
+    setConfig((prev) => {
       const next = { ...prev }
-      keys.forEach(key => {
-        if (key in DEFAULT_CONFIG) {
-          const baseValue = key === 'seed' ? Math.random() : DEFAULT_CONFIG[key]
-          next[key] = prepareValue(key, baseValue)
-        }
-      })
+      for (const key of keys) {
+        next[key] = key === 'seed' ? randomSeed() : DEFAULT_CONFIG[key]
+      }
       return next
     })
   }, [])
 
-  return {
-    config,
-    setConfig,
-    updateConfig,
-    randomize,
-    resetConfig,
-  }
-}
-
-const precisionAdjusters = {
-  clipScale: (value) => Math.round(value * 10) / 10,
-  clipOffsetX: (value) => Math.round(value),
-  clipOffsetY: (value) => Math.round(value),
-}
-
-function prepareValue(key, value) {
-  const adjust = precisionAdjusters[key]
-  if (!Number.isFinite(value)) return value
-  return adjust ? adjust(value) : value
+  return { config, setConfig, updateConfig, randomize, resetConfig }
 }

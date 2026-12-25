@@ -1,38 +1,27 @@
-/**
- * Export SVG content as downloadable file.
- * Only exports content within artboard bounds.
- * 
- * @param {string} svgContent - Generated SVG content
- * @param {number} artboardWidth - Artboard width
- * @param {number} artboardHeight - Artboard height
- * @param {string} artboardBgColor - Artboard background color
- * @param {boolean} includeBackground - Whether to include background in export
- * @param {string} filename - Output filename
- */
-export function downloadSVG(
-  svgContent, 
-  artboardWidth, 
-  artboardHeight, 
-  artboardBgColor, 
-  includeBackground = false,
-  filename = 'dotify-halftone.svg'
-) {
-  // Build background rect (optional)
-  const backgroundRect = includeBackground
-    ? `<rect width="100%" height="100%" fill="${artboardBgColor}"/>`
-    : ''
+/** Wrap pattern markup in a complete SVG file, with or without the artboard's background. */
+export function buildSVG(markup, { artboardWidth, artboardHeight, artboardBgColor }, includeBackground) {
+  const size = `width="${artboardWidth}" height="${artboardHeight}"`
 
-  const svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg width="${artboardWidth}" height="${artboardHeight}" xmlns="http://www.w3.org/2000/svg">
-  ${backgroundRect}
-  ${svgContent}
-</svg>`
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    `<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="0 0 ${artboardWidth} ${artboardHeight}">`,
+    includeBackground && `<rect ${size} fill="${artboardBgColor}"/>`,
+    markup,
+    '</svg>',
+    '',
+  ]
+    .filter((line) => line !== false)
+    .join('\n')
+}
 
-  const blob = new Blob([svg], { type: 'image/svg+xml' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
+/** Save an SVG to the visitor's computer. */
+export function downloadSVG(svg, filename = 'dotify-halftone.svg') {
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+
+  // Some browsers are still reading the file when click() returns
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

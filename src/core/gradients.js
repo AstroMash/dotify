@@ -1,3 +1,5 @@
+import { round } from './geometry.js'
+
 /**
  * Calculate dot size based on position along a gradient angle.
  * Dots fade from maxSize to minSize along the gradient direction.
@@ -6,18 +8,18 @@ export function calculateDotSize(x, y, gradientAngle, maxSize, minSize, canvasWi
   const angleRad = (gradientAngle * Math.PI) / 180
   const cos = Math.cos(angleRad)
   const sin = Math.sin(angleRad)
-  
+
   const diagonalLength = Math.sqrt(
     canvasWidth * canvasWidth + canvasHeight * canvasHeight
   )
-  
+
   // Project point onto gradient line
   const gradientPos = (x * cos + y * sin) / diagonalLength
   const normalizedPos = Math.max(0, Math.min(1, gradientPos + 0.5))
-  
+
   // Interpolate size from max to min
   const size = (minSize + (maxSize - minSize) * (1 - normalizedPos)) * patternScale
-  
+
   return { size, normalizedPos }
 }
 
@@ -48,24 +50,24 @@ export function interpolateColor(color1, color2, factor) {
  */
 export function generateGradientDef(config) {
   const { colorGradientAngle, gradientStartColor, gradientEndColor, gradientOffset, artboardWidth, artboardHeight } = config
-  
+
   const angleRad = (colorGradientAngle * Math.PI) / 180
   const diagonalLength = Math.sqrt(artboardWidth * artboardWidth + artboardHeight * artboardHeight)
   const halfDiagonal = diagonalLength / 2
-  
+
   const centerX = artboardWidth / 2
   const centerY = artboardHeight / 2
-  
-  const x1 = centerX - halfDiagonal * Math.cos(angleRad)
-  const y1 = centerY - halfDiagonal * Math.sin(angleRad)
-  const x2 = centerX + halfDiagonal * Math.cos(angleRad)
-  const y2 = centerY + halfDiagonal * Math.sin(angleRad)
-  
+
+  const x1 = round(centerX - halfDiagonal * Math.cos(angleRad))
+  const y1 = round(centerY - halfDiagonal * Math.sin(angleRad))
+  const x2 = round(centerX + halfDiagonal * Math.cos(angleRad))
+  const y2 = round(centerY + halfDiagonal * Math.sin(angleRad))
+
   const midColor = interpolateColor(gradientStartColor, gradientEndColor, 0.5)
-  
+
   return `<linearGradient id="patternGradient" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" gradientUnits="userSpaceOnUse">
-  <stop offset="0%" style="stop-color:${gradientStartColor};stop-opacity:1" />
-  <stop offset="${gradientOffset}%" style="stop-color:${midColor};stop-opacity:1" />
-  <stop offset="100%" style="stop-color:${gradientEndColor};stop-opacity:1" />
+  <stop offset="0%" stop-color="${gradientStartColor}"/>
+  <stop offset="${gradientOffset}%" stop-color="${midColor}"/>
+  <stop offset="100%" stop-color="${gradientEndColor}"/>
 </linearGradient>`
 }

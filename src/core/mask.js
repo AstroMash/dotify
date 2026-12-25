@@ -1,121 +1,130 @@
+import { round } from './geometry.js'
+
+const SHAPES = 'path, circle, rect, ellipse, polygon, polyline'
+
+// Shapes inside these are building blocks, not part of the drawing
+const DEFINITIONS = 'defs, clipPath, mask, symbol, pattern, marker'
+
+// Nothing else is copied from an uploaded file, so nothing else in it can reach the page
+const GEOMETRY = ['d', 'points', 'x', 'y', 'width', 'height', 'rx', 'ry', 'cx', 'cy', 'r']
+
 /**
- * Parse and extract shapes from uploaded SVG file.
- * Returns cleaned shapes for clipPath and original shapes for outline.
+ * Read the shapes out of an uploaded SVG so they can be used as a mask.
+ * Returns the shapes and the size of the drawing they came from.
  */
 export function parseSVGMask(svgText) {
-  const parser = new DOMParser()
-  const svgDoc = parser.parseFromString(svgText, 'image/svg+xml')
-  const svgElement = svgDoc.querySelector('svg')
+  const svg = new DOMParser()
+    .parseFromString(svgText, 'image/svg+xml')
+    .querySelector('svg')
 
-  if (!svgElement) {
-    throw new Error('Invalid SVG file')
+  if (!svg) {
+    throw new Error('That file is not an SVG.')
   }
 
-  // Extract viewBox dimensions
-  const viewBox = svgElement.getAttribute('viewBox')
-  let clipViewBox = { width: 100, height: 100 }
+  const all = [...svg.querySelectorAll(SHAPES)]
+  const drawn = all.filter((shape) => !shape.closest(DEFINITIONS))
+  const visible = drawn.filter(isVisible)
+  const found = [visible, drawn, all].find((shapes) => shapes.length > 0)
 
-  if (viewBox) {
-    const [, , w, h] = viewBox.split(/\s+/).map(parseFloat)
-    if (w && h) {
-      clipViewBox = { width: w, height: h }
-    }
+  if (!found) {
+    throw new Error('No shapes found in that SVG. Text and pictures need to be converted to paths first.')
   }
 
-  // Extract and clean shapes
-  const { cleanedShapes, originalShapes } = extractShapes(svgElement)
+  const viewBox = readViewBox(svg)
 
-  if (cleanedShapes.length === 0) {
-    throw new Error('No shapes found in SVG. The file might be empty or use unsupported elements.')
+  return {
+    shapes: found.map((shape) => readShape(shape, svg, viewBox)),
+    viewBox: { width: viewBox.width, height: viewBox.height },
+  }
+}
+
+/** Write mask shapes as SVG, moved and scaled to where the mask sits on the artboard. */
+export function maskToSVG(shapes, { clipOffsetX, clipOffsetY, clipScale }) {
+  const position = `translate(${round(clipOffsetX)} ${round(clipOffsetY)}) scale(${round(clipScale, 5)})`
+
+  return shapes
+    .map(
+      ({ tag, attributes, transform }) =>
+        `<${tag} ${attributes} transform="${`${position} ${transform}`.trim()}"/>`
+    )
+    .join('')
+}
+
+/** Size and origin of the drawing, from its viewBox or else its width and height. */
+function readViewBox(svg) {
+  const [x, y, width, height] = (svg.getAttribute('viewBox') ?? '')
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number)
+
+  if (width > 0 && height > 0) {
+    return { x, y, width, height }
   }
 
   return {
-    clipPath: cleanedShapes.join('\n      '),
-    clipPathOriginal: originalShapes.join('\n      '),
-    clipViewBox,
+    x: 0,
+    y: 0,
+    width: readLength(svg.getAttribute('width')) || 100,
+    height: readLength(svg.getAttribute('height')) || 100,
   }
 }
 
-/**
- * Extract shapes from SVG element.
- */
-function extractShapes(svgElement) {
-  const cleanedShapes = []
-  const originalShapes = []
-
-  // Query all supported shape types
-  const paths = svgElement.querySelectorAll('path')
-  const circles = svgElement.querySelectorAll('circle')
-  const rects = svgElement.querySelectorAll('rect')
-  const ellipses = svgElement.querySelectorAll('ellipse')
-  const polygons = svgElement.querySelectorAll('polygon')
-  const polylines = svgElement.querySelectorAll('polyline')
-  const groups = svgElement.querySelectorAll('g')
-
-  // Process each shape type
-  paths.forEach((p) => {
-    cleanedShapes.push(cleanShapeForClip(p))
-    originalShapes.push(p.outerHTML)
-  })
-  
-  circles.forEach((c) => {
-    cleanedShapes.push(cleanShapeForClip(c))
-    originalShapes.push(c.outerHTML)
-  })
-  
-  rects.forEach((r) => {
-    cleanedShapes.push(cleanShapeForClip(r))
-    originalShapes.push(r.outerHTML)
-  })
-  
-  ellipses.forEach((e) => {
-    cleanedShapes.push(cleanShapeForClip(e))
-    originalShapes.push(e.outerHTML)
-  })
-  
-  polygons.forEach((p) => {
-    cleanedShapes.push(cleanShapeForClip(p))
-    originalShapes.push(p.outerHTML)
-  })
-  
-  polylines.forEach((p) => {
-    cleanedShapes.push(cleanShapeForClip(p))
-    originalShapes.push(p.outerHTML)
-  })
-
-  // If no shapes found, try groups (fallback)
-  if (cleanedShapes.length === 0 && groups.length > 0) {
-    groups.forEach((g) => {
-      cleanedShapes.push(cleanShapeForClip(g))
-      originalShapes.push(g.outerHTML)
-    })
-  }
-
-  return { cleanedShapes, originalShapes }
+function readLength(value) {
+  return value && !value.includes('%') ? parseFloat(value) : 0
 }
 
-/**
- * Remove visual attributes from shape for clipPath usage.
- */
-function cleanShapeForClip(element) {
-  const clone = element.cloneNode(true)
-  
-  // Remove all visual styling attributes
-  clone.removeAttribute('fill')
-  clone.removeAttribute('stroke')
-  clone.removeAttribute('stroke-width')
-  clone.removeAttribute('opacity')
-  clone.removeAttribute('fill-opacity')
-  clone.removeAttribute('stroke-opacity')
-  clone.removeAttribute('style')
-  clone.removeAttribute('xmlns')
-  clone.removeAttribute('xmlns:xlink')
+function readShape(shape, svg, viewBox) {
+  const attributes = GEOMETRY.filter((name) => shape.hasAttribute(name)).map(
+    (name) => `${name}="${escapeAttribute(shape.getAttribute(name))}"`
+  )
 
-  let html = clone.outerHTML
-  
-  // Clean up any remaining namespace declarations
-  html = html.replace(/\s*xmlns="[^"]*"/g, '')
-  html = html.replace(/\s*xmlns:xlink="[^"]*"/g, '')
+  // Keeps the holes in shapes that rely on this rule
+  if (readStyle(shape, 'fill-rule') === 'evenodd') {
+    attributes.push('clip-rule="evenodd"')
+  }
 
-  return html
+  // A shape can be moved by its own transform and by every group it sits in
+  const transforms = []
+  for (let el = shape; el && el !== svg; el = el.parentElement) {
+    if (el.hasAttribute('transform')) {
+      transforms.unshift(escapeAttribute(el.getAttribute('transform')))
+    }
+  }
+  if (viewBox.x || viewBox.y) {
+    transforms.unshift(`translate(${-viewBox.x} ${-viewBox.y})`)
+  }
+
+  return {
+    tag: shape.localName,
+    attributes: attributes.join(' '),
+    transform: transforms.join(' '),
+  }
+}
+
+/** Icon files often include an invisible box that would otherwise cover the whole mask. */
+function isVisible(shape) {
+  if (shape.closest('[display="none"], [style*="display:none"], [style*="display: none"]')) {
+    return false
+  }
+
+  const hasFill = readStyle(shape, 'fill') !== 'none'
+  const hasStroke = (readStyle(shape, 'stroke') ?? 'none') !== 'none'
+  return hasFill || hasStroke
+}
+
+/** A shape's fill, stroke and so on can be set on the shape or on any group around it. */
+function readStyle(shape, name) {
+  for (let el = shape; el; el = el.parentElement) {
+    const value = el.style?.getPropertyValue(name) || el.getAttribute(name)
+    if (value) return value.trim()
+  }
+  return null
+}
+
+function escapeAttribute(value) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
 }

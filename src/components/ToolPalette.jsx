@@ -1,60 +1,31 @@
-/**
- * ToolPalette - Vertical toolbar for workspace tools
- * Tools: Select (V), Pan (H), Zoom (Z), Artboard (R)
- */
-function ToolPalette({ currentTool, onToolChange }) {
-  const tools = [
-    { id: 'select', icon: '⌖', label: 'Select (V)', shortcut: 'V' },
-    { id: 'pan', icon: '🖐️', label: 'Pan (H)', shortcut: 'H' },
-    { id: 'zoom', icon: '🔍', label: 'Zoom (Z)', shortcut: 'Z' },
-    { id: 'artboard', icon: '⬚', label: 'Artboard (R)', shortcut: 'R' },
-  ]
+const TOOLS = [
+  { id: 'select', label: 'Select (V)', icon: 'M6 3.5 18.5 10l-5.4 1.9-2.6 5.4z' },
+  {
+    id: 'pan',
+    label: 'Pan (H)',
+    icon: 'M8 12V6.2a1.4 1.4 0 0 1 2.8 0V11V4.7a1.4 1.4 0 0 1 2.8 0V11V5.7a1.4 1.4 0 0 1 2.8 0V12V8.2a1.4 1.4 0 0 1 2.8 0v6.1c0 3.7-2.5 6.2-6.1 6.2-2.6 0-4.3-1-5.6-3.1l-2.7-4.3a1.4 1.4 0 0 1 2.3-1.6L8 13z',
+  },
+  { id: 'zoom', label: 'Zoom (Z)', icon: 'M16.5 10.5a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM15 15l5 5M8 10.5h5M10.5 8v5' },
+  { id: 'artboard', label: 'Artboard (R)', icon: 'M7 3v14h14M3 7h14v14' },
+]
 
+/** The column of tool buttons on the left of the preview. */
+function ToolPalette({ currentTool, onToolChange }) {
   return (
-    <div
-      className="tool-palette"
-      style={{
-        position: 'absolute',
-        left: '20px',
-        top: '50%',
-        transform: 'translateY(-50%)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '8px',
-        zIndex: 10,
-      }}
-    >
-      {tools.map((tool) => (
+    <div className="tool-palette">
+      {TOOLS.map(({ id, label, icon }) => (
         <button
-          key={tool.id}
+          key={id}
           type="button"
-          onClick={() => onToolChange(tool.id)}
-          title={tool.label}
-          className={`
-            tool-button
-            ${currentTool === tool.id ? 'active' : ''}
-          `}
-          style={{
-            width: '44px',
-            height: '44px',
-            borderRadius: '8px',
-            border: currentTool === tool.id 
-              ? '2px solid rgba(59, 130, 246, 0.8)' 
-              : '1px solid rgba(255,255,255,0.1)',
-            background: currentTool === tool.id
-              ? 'rgba(59, 130, 246, 0.2)'
-              : 'rgba(0,0,0,0.6)',
-            backdropFilter: 'blur(8px)',
-            color: 'white',
-            fontSize: '20px',
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          onClick={() => onToolChange(id)}
+          title={label}
+          aria-label={label}
+          aria-pressed={currentTool === id}
+          className={`tool-button ${currentTool === id ? 'active' : ''}`}
         >
-          {tool.icon}
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={icon} />
+          </svg>
         </button>
       ))}
     </div>

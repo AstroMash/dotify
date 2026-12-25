@@ -1,17 +1,6 @@
 import InfoHint from '../InfoHint.jsx'
 
 function GridControls({ config, updateConfig, randomize, onReset }) {
-  const removalSeedDisplay = Number.isFinite(config.seed)
-    ? Math.round(config.seed * 10000)
-    : 0
-
-  const handleSeedChange = (event) => {
-    const rawValue = event.target.value
-    const parsedValue = parseInt(rawValue || '0', 10)
-    const clampedValue = Math.max(0, Math.min(9999, Number.isNaN(parsedValue) ? 0 : parsedValue))
-    updateConfig('seed', clampedValue / 10000)
-  }
-
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
@@ -51,7 +40,7 @@ function GridControls({ config, updateConfig, randomize, onReset }) {
         <div className="flex items-center justify-between text-xs font-medium text-white mb-2">
           <div className="flex items-center gap-2">
             <span>Pattern Angle</span>
-            <InfoHint text="Rotate the gradient direction to shift the energy." />
+            <InfoHint text="The direction the dots shrink in." />
           </div>
           <span className="opacity-90">{config.gradientAngle}°</span>
         </div>
@@ -109,18 +98,19 @@ function GridControls({ config, updateConfig, randomize, onReset }) {
           />
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <label className="flex items-center gap-2 text-xs font-medium text-white">
-            Pattern Seed
+          <div className="flex items-center gap-2 text-xs font-medium text-white">
+            <label htmlFor="patternSeed">Pattern Seed</label>
             <InfoHint text="Use the same seed to reproduce identical removal layouts." />
-          </label>
+          </div>
           <div className="flex items-center gap-2">
             <input
+              id="patternSeed"
               type="number"
               min="0"
               max="9999"
               step="1"
-              value={removalSeedDisplay}
-              onChange={handleSeedChange}
+              value={config.seed}
+              onChange={(e) => updateConfig('seed', parseInt(e.target.value, 10) || 0)}
               className="w-20 rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-sm text-white focus:outline-none focus:ring-2 focus:ring-purple-400/70"
             />
             <button

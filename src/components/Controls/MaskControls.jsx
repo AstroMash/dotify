@@ -3,55 +3,56 @@ import InfoHint from '../InfoHint.jsx'
 function MaskControls({
   config,
   updateConfig,
-  clipPath,
-  clipFileName,
-  showClipOutline,
-  onSVGUpload,
-  onClearClip,
-  onToggleOutline,
-  onReset,
+  mask,
+  maskError,
+  onMaskUpload,
+  onMaskRemove,
+  onMaskFit,
+  showOutline,
+  setShowOutline,
 }) {
-  const clipScaleDisplay = Number.isFinite(config.clipScale)
-    ? config.clipScale.toFixed(1)
-    : '0.0'
-  const clipOffsetXDisplay = Number.isFinite(config.clipOffsetX)
-    ? Math.round(config.clipOffsetX)
-    : 0
-  const clipOffsetYDisplay = Number.isFinite(config.clipOffsetY)
-    ? Math.round(config.clipOffsetY)
-    : 0
-
-  const nudgeOffset = (key, delta) => {
-    const currentValue = Number(config[key]) || 0
-    updateConfig(key, currentValue + delta)
-  }
-
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-white/80 tracking-wide uppercase">
           Mask Controls
         </h3>
-        <button
-          type="button"
-          onClick={onReset}
-          className="text-xs font-medium text-white/70 hover:text-white transition"
-        >
-          Reset
-        </button>
+        {mask && (
+          <button
+            type="button"
+            onClick={onMaskFit}
+            className="text-xs font-medium text-white/70 hover:text-white transition"
+          >
+            Reset
+          </button>
+        )}
       </div>
 
-      {!clipPath ? (
-        <div className="space-y-3">
+      {mask ? (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-sm backdrop-blur-sm">
+          <span className="truncate text-white">{mask.name}</span>
+          <button
+            type="button"
+            onClick={onMaskRemove}
+            className="rounded border border-white/30 bg-white/10 px-2 py-1 text-xs text-white transition hover:bg-white/20"
+          >
+            Remove
+          </button>
+        </div>
+      ) : (
+        <div>
           <div className="flex items-center justify-between text-xs font-medium text-white mb-2">
             <span>Upload SVG</span>
             <InfoHint text="Load a vector shape to mask the dots." />
           </div>
-          <div className="file-upload-area">
+          <div className="relative">
             <input
               type="file"
-              accept=".svg"
-              onChange={onSVGUpload}
+              accept=".svg,image/svg+xml"
+              onChange={(e) => {
+                onMaskUpload(e.target.files[0])
+                e.target.value = '' // so the same file can be picked again
+              }}
               className="file-input"
               id="svgUpload"
             />
@@ -63,25 +64,23 @@ function MaskControls({
             </label>
           </div>
         </div>
-      ) : (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-sm backdrop-blur-sm">
-            <span className="truncate text-white">{clipFileName}</span>
-            <button
-              onClick={onClearClip}
-              className="rounded border border-white/30 bg-white/10 px-2 py-1 text-xs text-white transition hover:bg-white/20"
-            >
-              Remove
-            </button>
-          </div>
+      )}
 
+      {maskError && (
+        <p role="alert" className="rounded-lg bg-red-500/25 px-3 py-2 text-xs text-white">
+          {maskError}
+        </p>
+      )}
+
+      {mask && (
+        <>
           <div>
             <div className="flex items-center justify-between text-xs font-medium text-white mb-2">
               <div className="flex items-center gap-2">
                 <span>Clip Scale</span>
                 <InfoHint text="Resize the mask without changing the pattern." />
               </div>
-              <span className="opacity-90">{clipScaleDisplay}x</span>
+              <span className="opacity-90">{config.clipScale.toFixed(1)}x</span>
             </div>
             <input
               type="range"
@@ -89,119 +88,76 @@ function MaskControls({
               max="50"
               step="0.1"
               value={config.clipScale}
-              onChange={(e) => {
-                const nextValue = Math.round(parseFloat(e.target.value) * 10) / 10
-                updateConfig('clipScale', nextValue)
-              }}
+              onChange={(e) => updateConfig('clipScale', parseFloat(e.target.value))}
               className="custom-slider w-full"
             />
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <div className="flex items-center justify-between text-xs font-medium text-white mb-2">
-                <div className="flex items-center gap-2">
-                  <span>Clip X</span>
-                  <InfoHint text="Shift the mask left or right." />
-                </div>
-                <span className="opacity-90">{clipOffsetXDisplay}px</span>
-              </div>
-              <input
-                type="range"
-                min="-2000"
-                max="2000"
-                step="1"
-                value={config.clipOffsetX}
-                onChange={(e) =>
-                  updateConfig('clipOffsetX', parseInt(e.target.value, 10))
-                }
-                className="custom-slider w-full"
-              />
-              <div className="mt-2 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => nudgeOffset('clipOffsetX', -1)}
-                  className="control-pill"
-                >
-                  −1px
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateConfig('clipOffsetX', 0)}
-                  className="control-pill"
-                >
-                  Reset
-                </button>
-                <button
-                  type="button"
-                  onClick={() => nudgeOffset('clipOffsetX', 1)}
-                  className="control-pill"
-                >
-                  +1px
-                </button>
-              </div>
-            </div>
-            <div>
-              <div className="flex items-center justify-between text-xs font-medium text-white mb-2">
-                <div className="flex items-center gap-2">
-                  <span>Clip Y</span>
-                  <InfoHint text="Shift the mask up or down." />
-                </div>
-                <span className="opacity-90">{clipOffsetYDisplay}px</span>
-              </div>
-              <input
-                type="range"
-                min="-2000"
-                max="2000"
-                step="1"
-                value={config.clipOffsetY}
-                onChange={(e) =>
-                  updateConfig('clipOffsetY', parseInt(e.target.value, 10))
-                }
-                className="custom-slider w-full"
-              />
-              <div className="mt-2 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => nudgeOffset('clipOffsetY', -1)}
-                  className="control-pill"
-                >
-                  −1px
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateConfig('clipOffsetY', 0)}
-                  className="control-pill"
-                >
-                  Reset
-                </button>
-                <button
-                  type="button"
-                  onClick={() => nudgeOffset('clipOffsetY', 1)}
-                  className="control-pill"
-                >
-                  +1px
-                </button>
-              </div>
-            </div>
+            <OffsetControl
+              label="Clip X"
+              hint="Shift the mask left or right."
+              value={config.clipOffsetX}
+              onChange={(value) => updateConfig('clipOffsetX', value)}
+            />
+            <OffsetControl
+              label="Clip Y"
+              hint="Shift the mask up or down."
+              value={config.clipOffsetY}
+              onChange={(value) => updateConfig('clipOffsetY', value)}
+            />
           </div>
 
-          <div>
-            <label className="flex items-center gap-2 text-sm text-white cursor-pointer">
+          <div className="flex items-center gap-2 text-sm text-white">
+            <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
-                checked={showClipOutline}
-                onChange={(e) => onToggleOutline(e.target.checked)}
+                checked={showOutline}
+                onChange={(e) => setShowOutline(e.target.checked)}
                 className="custom-checkbox"
               />
-              <span className="flex items-center gap-2">
-                Show clip outline
-                <InfoHint text="Reveal a red outline to confirm mask placement." />
-              </span>
+              Show clip outline
             </label>
+            <InfoHint text="Reveal a red outline to confirm mask placement. It is never part of the download." />
           </div>
-        </div>
+        </>
       )}
+    </div>
+  )
+}
+
+function OffsetControl({ label, hint, value, onChange }) {
+  // Dragging the mask can leave it between two pixels
+  const offset = Math.round(value)
+
+  return (
+    <div>
+      <div className="flex items-center justify-between text-xs font-medium text-white mb-2">
+        <div className="flex items-center gap-2">
+          <span>{label}</span>
+          <InfoHint text={hint} />
+        </div>
+        <span className="opacity-90">{offset}px</span>
+      </div>
+      <input
+        type="range"
+        min="-2000"
+        max="2000"
+        value={offset}
+        onChange={(e) => onChange(parseInt(e.target.value, 10))}
+        className="custom-slider w-full"
+      />
+      <div className="mt-2 flex items-center gap-1">
+        <button type="button" onClick={() => onChange(offset - 1)} className="control-pill">
+          −1px
+        </button>
+        <button type="button" onClick={() => onChange(0)} className="control-pill">
+          Reset
+        </button>
+        <button type="button" onClick={() => onChange(offset + 1)} className="control-pill">
+          +1px
+        </button>
+      </div>
     </div>
   )
 }

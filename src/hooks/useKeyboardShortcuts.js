@@ -1,50 +1,32 @@
 import { useEffect } from 'react'
 
+const TOOL_KEYS = { v: 'select', h: 'pan', z: 'zoom', r: 'artboard' }
+
+// Sliders, checkboxes and color pickers keep the focus after a click, but nobody types in them
+const TYPING_FIELDS =
+  'textarea, select, input:not([type="range"], [type="checkbox"], [type="color"], [type="file"])'
+
 /**
- * Keyboard shortcuts hook
- * V = select, H = pan, Z = zoom, R = artboard
- * Space + drag = temporary pan (like Photoshop)
- * Cmd/Ctrl + 0 = fit to screen
- * Cmd/Ctrl + 1 = actual size (100%)
+ * V, H, Z and R pick a tool. Ctrl or Cmd with 0 fits the artboard, and with 1 shows it at 100%.
  */
-export function useKeyboardShortcuts({
-  onToolChange,
-  onFitToScreen,
-  onActualSize,
-}) {
+export function useKeyboardShortcuts({ onToolChange, onFitToScreen, onActualSize }) {
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // Don't trigger if typing in an input
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
-        return
-      }
+      if (e.target.matches?.(TYPING_FIELDS)) return
 
-      // Tool shortcuts - single letter keys
-      if (e.key === 'v' || e.key === 'V') {
-        e.preventDefault()
-        onToolChange('select')
-      }
-      if (e.key === 'h' || e.key === 'H') {
-        e.preventDefault()
-        onToolChange('pan')
-      }
-      if (e.key === 'z' || e.key === 'Z') {
-        e.preventDefault()
-        onToolChange('zoom')
-      }
-      if (e.key === 'r' || e.key === 'R') {
-        e.preventDefault()
-        onToolChange('artboard')
-      }
+      const hasCommand = e.ctrlKey || e.metaKey
+      const key = e.key?.toLowerCase()
+      let action = null
 
-      // Zoom shortcuts with Cmd/Ctrl
-      if ((e.metaKey || e.ctrlKey) && e.key === '0') {
+      if (hasCommand && key === '0') action = onFitToScreen
+      if (hasCommand && key === '1') action = onActualSize
+
+      // Without this check, Ctrl+R would switch tools instead of reloading the page
+      if (!hasCommand && !e.altKey && TOOL_KEYS[key]) action = () => onToolChange(TOOL_KEYS[key])
+
+      if (action) {
         e.preventDefault()
-        onFitToScreen()
-      }
-      if ((e.metaKey || e.ctrlKey) && e.key === '1') {
-        e.preventDefault()
-        onActualSize()
+        action()
       }
     }
 

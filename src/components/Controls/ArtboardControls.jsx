@@ -1,5 +1,7 @@
-import InfoHint from '../InfoHint.jsx'
+import { sizeWithRatio } from '../../core/geometry.js'
+import { DEFAULT_CONFIG } from '../../state/configSchema.js'
 import ColorPicker from '../ColorPicker.jsx'
+import InfoHint from '../InfoHint.jsx'
 
 const ARTBOARD_PRESETS = [
   { name: 'Custom', width: null, height: null },
@@ -11,20 +13,43 @@ const ARTBOARD_PRESETS = [
   { name: 'YouTube Thumbnail', width: 1280, height: 720 },
 ]
 
-function ArtboardControls({ config, updateConfig, onReset, workspace, updateWorkspace }) {
+function ArtboardControls({
+  config,
+  updateConfig,
+  setArtboardSize,
+  workspace,
+  updateWorkspace,
+  onReset,
+}) {
+  const { artboardWidth, artboardHeight } = config
+  const { lockedRatio } = workspace
+
+  const currentPreset =
+    ARTBOARD_PRESETS.find(
+      ({ width, height }) => width === artboardWidth && height === artboardHeight
+    ) ?? ARTBOARD_PRESETS[0]
+
   const handlePresetChange = (e) => {
-    const preset = ARTBOARD_PRESETS.find(p => p.name === e.target.value)
-    if (preset && preset.width && preset.height) {
-      updateConfig('artboardWidth', preset.width)
-      updateConfig('artboardHeight', preset.height)
-    }
+    const { width, height } = ARTBOARD_PRESETS.find(({ name }) => name === e.target.value)
+    if (width) setArtboardSize(width, height)
   }
 
-  const getCurrentPreset = () => {
-    const preset = ARTBOARD_PRESETS.find(
-      p => p.width === config.artboardWidth && p.height === config.artboardHeight
-    )
-    return preset ? preset.name : 'Custom'
+  const handleSizeChange = (side, value) => {
+    if (!lockedRatio) {
+      updateConfig(side, value)
+      return
+    }
+
+    const width = side === 'artboardWidth' ? value : value * lockedRatio
+    const size = sizeWithRatio(width, lockedRatio)
+    updateConfig('artboardWidth', size.artboardWidth)
+    updateConfig('artboardHeight', size.artboardHeight)
+  }
+
+  const handleReset = () => {
+    onReset()
+    updateWorkspace({ lockedRatio: null })
+    setArtboardSize(DEFAULT_CONFIG.artboardWidth, DEFAULT_CONFIG.artboardHeight)
   }
 
   return (
@@ -35,7 +60,7 @@ function ArtboardControls({ config, updateConfig, onReset, workspace, updateWork
         </h3>
         <button
           type="button"
-          onClick={onReset}
+          onClick={handleReset}
           className="text-xs font-medium text-white/70 hover:text-white transition"
         >
           Reset
@@ -44,11 +69,12 @@ function ArtboardControls({ config, updateConfig, onReset, workspace, updateWork
 
       {/* Artboard Presets */}
       <div>
-        <div className="flex items-center justify-between text-xs font-medium text-white mb-2">
-          <span>Preset Size</span>
-        </div>
+        <label htmlFor="artboardPreset" className="block text-xs font-medium text-white mb-2">
+          Preset Size
+        </label>
         <select
-          value={getCurrentPreset()}
+          id="artboardPreset"
+          value={currentPreset.name}
           onChange={handlePresetChange}
           className="custom-input w-full"
         >
@@ -65,9 +91,11 @@ function ArtboardControls({ config, updateConfig, onReset, workspace, updateWork
         <label className="flex items-center gap-2 text-xs font-medium text-white cursor-pointer">
           <input
             type="checkbox"
-            checked={workspace.lockAspectRatio}
+            checked={lockedRatio !== null}
             onChange={(e) =>
-              updateWorkspace('lockAspectRatio', e.target.checked)
+              updateWorkspace({
+                lockedRatio: e.target.checked ? artboardWidth / artboardHeight : null,
+              })
             }
             className="w-4 h-4 rounded border-white/20 bg-white/10 text-blue-500 focus:ring-2 focus:ring-blue-500/50"
           />
@@ -80,15 +108,15 @@ function ArtboardControls({ config, updateConfig, onReset, workspace, updateWork
         <div>
           <div className="flex items-center justify-between text-xs font-medium text-white mb-2">
             <span>Artboard Width</span>
-            <span className="opacity-90">{config.artboardWidth}px</span>
+            <span className="opacity-90">{artboardWidth}px</span>
           </div>
           <input
             type="range"
             min="100"
             max="2000"
-            value={config.artboardWidth}
+            value={artboardWidth}
             onChange={(e) =>
-              updateConfig('artboardWidth', parseInt(e.target.value, 10))
+              handleSizeChange('artboardWidth', parseInt(e.target.value, 10))
             }
             className="custom-slider w-full"
           />
@@ -96,15 +124,15 @@ function ArtboardControls({ config, updateConfig, onReset, workspace, updateWork
         <div>
           <div className="flex items-center justify-between text-xs font-medium text-white mb-2">
             <span>Artboard Height</span>
-            <span className="opacity-90">{config.artboardHeight}px</span>
+            <span className="opacity-90">{artboardHeight}px</span>
           </div>
           <input
             type="range"
             min="100"
             max="2000"
-            value={config.artboardHeight}
+            value={artboardHeight}
             onChange={(e) =>
-              updateConfig('artboardHeight', parseInt(e.target.value, 10))
+              handleSizeChange('artboardHeight', parseInt(e.target.value, 10))
             }
             className="custom-slider w-full"
           />
@@ -124,7 +152,7 @@ function ArtboardControls({ config, updateConfig, onReset, workspace, updateWork
             type="checkbox"
             checked={workspace.includeBackgroundInExport}
             onChange={(e) =>
-              updateWorkspace('includeBackgroundInExport', e.target.checked)
+              updateWorkspace({ includeBackgroundInExport: e.target.checked })
             }
             className="w-4 h-4 rounded border-white/20 bg-white/10 text-blue-500 focus:ring-2 focus:ring-blue-500/50"
           />

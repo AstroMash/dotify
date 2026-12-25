@@ -5,7 +5,7 @@ import { shouldRemoveCheckerboard } from './checkerboard.js'
 /**
  * Generate pattern shapes based on configuration.
  * Pure function: config in, shape data out.
- * 
+ *
  * Returns array of shape objects: { x, y, size, radius }
  */
 export function generatePattern(config) {
@@ -24,9 +24,7 @@ export function generatePattern(config) {
   } = config
 
   const shapes = []
-  
-  // Create seeded RNG for reproducible randomness
-  const rng = createSeededRNG(seed * 10000)
+  const rng = createSeededRNG(seed)
 
   const effectiveGridSize = gridSize * patternScale
   const cols = Math.ceil(artboardWidth / effectiveGridSize)
@@ -56,6 +54,11 @@ export function generatePattern(config) {
 
       // Check random removal
       if (rng() * 100 < randomRemoval) {
+        continue
+      }
+
+      // With a minimum size of 0, the smallest dots shrink away completely
+      if (size <= 0) {
         continue
       }
 
