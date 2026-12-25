@@ -67,6 +67,12 @@ npm run build
 
 The production build is written to `dist/`. Netlify uses the same build command, configured in [`netlify.toml`](netlify.toml).
 
+### Tests
+
+```bash
+npm test
+```
+
 ### Under the hood
 
 The pattern generation logic lives in [`src/core/`](src/core/) and is independent of React.
