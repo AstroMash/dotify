@@ -1,4 +1,6 @@
-<h1 align="center">Dotify</h1>
+<h1 align="center">
+  <img src="public/dotify.svg" alt="Dotify" width="280" />
+</h1>
 
 <p align="center">
   Create customizable halftone dot patterns and export them as clean, scalable SVGs.
