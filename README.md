@@ -1,8 +1,5 @@
 <h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="public/dotify.svg" />
-    <img src="docs/logo-light-mode.svg" alt="Dotify" width="280" />
-  </picture>
+  <img src="docs/banner.svg" alt="Dotify" width="680" />
 </h1>
 
 <p align="center">
